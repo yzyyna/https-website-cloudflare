@@ -13,6 +13,12 @@
 [data-theme=dark]{--bg:#0b1220;--panel:#111c2f;--panel2:#0f1a30;--text:#e2e8f0;--muted:#94a3b8;--border:#1e2d4a;--primary:#3b82f6;--primary2:#2563eb;--shadow:0 8px 24px rgba(0,0,0,.4)}
 *{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,input,select,textarea{font:inherit}
+/* 触控基线：表单控件字号 ≥16px（iOS 聚焦不放大）、可点控件 ≥44×44 */
+input,select,textarea{font-size:16px}
+select,input:not([type=checkbox]){min-height:44px}
+small{font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;white-space:nowrap;touch-action:manipulation}
+button,input,select,textarea{-webkit-tap-highlight-color:transparent}
 /* 移动端体验：全局惯性滚动、隐藏 hover-only 提示、加大触摸目标、消除双击缩放闪烁 */
 html{scroll-behavior:smooth}
 .viewport,.sidebar,.pane,.alarm-list,.modal-body,.drawer-body{-webkit-overflow-scrolling:touch}
@@ -24,13 +30,13 @@ html{scroll-behavior:smooth}
   .tree .node.active{background:rgba(37,99,235,.1)}
 }
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}[data-theme=dark] ::-webkit-scrollbar-thumb{background:#23344f}
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.top{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
 .brand{font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
 .brand i{width:32px;height:32px;display:grid;place-items:center;background:var(--primary);color:#fff;border-radius:10px}
 .stats{display:flex;gap:10px;flex-wrap:wrap}
 .stat{background:var(--panel2);border:1px solid var(--border);padding:7px 12px;border-radius:12px;min-width:110px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 3px rgba(15,23,42,.05);transition:border-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(0.16,1,0.3,1)}
 .stat:hover{border-color:rgba(37,99,235,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 12px rgba(37,99,235,.12);transform:translateY(-1px)}
-.stat b{font-size:13px}.stat span{font-size:11px;color:var(--muted);display:block}
+.stat b{font-size:13px}.stat span{font-size:12px;color:var(--muted);display:block}
 .spacer{flex:1}
 .btn{border:1px solid var(--border);background:var(--panel);color:var(--text);padding:7px 10px;border-radius:10px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,transform .12s cubic-bezier(0.16,1,0.3,1),background .15s ease}
 .btn:hover{border-color:rgba(37,99,235,.4);box-shadow:0 2px 8px rgba(37,99,235,.1)}
@@ -39,13 +45,13 @@ html{scroll-behavior:smooth}
 .btn.ghost{background:transparent}.btn.small{padding:5px 8px;font-size:12px}
 .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 .btn:disabled:hover{box-shadow:none;border-color:var(--border)}
-.badge{padding:2px 6px;border-radius:999px;font-size:11px;border:1px solid var(--border);background:var(--panel2)}
+.badge{padding:2px 6px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:var(--panel2)}
 .dot{width:8px;height:8px;border-radius:999px;display:inline-block}
-.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 58px)}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 58px);min-height:calc(100dvh - 58px)}
 .sidebar{background:var(--panel);border-right:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-.group-head{display:flex;align-items:center;justify-content:space-between}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tree{font-size:13px;line-height:1.6}
-.tree .node{padding:6px 8px;border:1px solid transparent;border-radius:8px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.tree .node{padding:6px 8px;border:1px solid transparent;border-radius:8px;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .tree .node.active{background:rgba(37,99,235,.1);border-color:rgba(37,99,235,.25)}
 .tree .node:hover{background:var(--panel2)}
 .tree .children{margin-left:16px;border-left:1px dashed var(--border);padding-left:8px}
@@ -55,53 +61,50 @@ html{scroll-behavior:smooth}
 .toolbar-row input,.toolbar-row select{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:7px 9px;border-radius:10px;min-width:120px}
 .search-wrap{position:relative;flex:1;min-width:220px}
 .search-wrap input{width:100%}
-.kbd{font-size:10px;border:1px solid var(--border);border-bottom-width:2px;padding:1px 5px;border-radius:6px;background:var(--panel2);color:var(--muted)}
+.kbd{font-size:12px;border:1px solid var(--border);border-bottom-width:2px;padding:1px 5px;border-radius:6px;background:var(--panel2);color:var(--muted)}
 .filter-builder{display:flex;gap:8px;flex-wrap:wrap}
-.filter-chip{border:1px solid var(--border);background:var(--panel2);padding:6px 8px;border-radius:999px;display:flex;gap:6px;align-items:center;font-size:12px}
-.sort-area{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.chip{padding:4px 8px;border-radius:999px;border:1px solid var(--border);background:var(--panel2);font-size:12px}
+.sort-area{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .batch-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:linear-gradient(90deg,rgba(37,99,235,.12),transparent);border:1px solid rgba(37,99,235,.2);padding:8px;border-radius:12px}
 .progress{flex:1;height:8px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden;min-width:160px}
 .progress i{display:block;height:100%;background:var(--primary);width:0}
 .list-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:420px}
 .list-head{display:grid;grid-template-columns:36px 140px 140px 90px 90px 90px 90px 90px 1fr 90px;gap:0;padding:8px 10px;border-bottom:1px solid var(--border);background:var(--panel2);font-size:12px;color:var(--muted);position:sticky;top:0;z-index:2}
-.list-head span{cursor:pointer;user-select:none}
-.viewport{position:relative;height:62vh;overflow:auto;background:var(--panel)}
+.list-head span{cursor:pointer;-webkit-user-select:none;user-select:none;display:inline-flex;align-items:center;min-height:44px}
+.viewport{position:relative;height:62vh;height:62dvh;overflow:auto;background:var(--panel);overscroll-behavior:contain;touch-action:pan-y}
 .phantom{position:absolute;left:0;top:0;right:0;height:0}
-.content{position:absolute;left:0;top:0;right:0}
+.content{position:absolute;left:0;top:0;right:0;will-change:transform}
 .row{display:grid;grid-template-columns:36px 140px 140px 90px 90px 90px 90px 90px 1fr 90px;gap:0;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer}
 .row:hover{background:var(--panel2)}.row.sel{background:rgba(37,99,235,.12)}
 .row{transition:background .12s ease}
 .row .id{font-family:ui-monospace,monospace}
-.status{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);font-size:11px;background:var(--panel2)}
+.status{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;background:var(--panel2)}
 .status.online{border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.12)}
 .status.warning{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.14)}
 .status.offline{border-color:rgba(100,116,139,.35);background:rgba(100,116,139,.14)}
 .status.maintenance{border-color:rgba(37,99,235,.35);background:rgba(37,99,235,.12)}
 .meter{height:6px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;overflow:hidden}
 .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),#06b6d4)}
-.footer{padding:8px 10px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.footer{padding:8px 10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
 .alarm-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .alarm-list{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px}
 .alarm{border:1px solid var(--border);background:var(--panel2);padding:8px;border-radius:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
 .alarm b{font-size:12px}.alarm small{color:var(--muted)}
 .drawer{position:fixed;inset:0 0 0 auto;width:min(520px,92vw);background:var(--panel);border-left:1px solid var(--border);box-shadow:var(--shadow);transform:translateX(100%);transition:.22s;z-index:40;display:flex;flex-direction:column}
 .drawer.open{transform:none}
-.drawer-head{padding:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
-.drawer-body{padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column;gap:10px}
+.drawer-head{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.drawer-body{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:12px}
 .kv b{color:var(--muted);font-weight:600}
 .chart-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--panel2);padding:8px;position:relative}
 .chart-wrap canvas{width:100%;height:180px;display:block}
-.chart-meta{font-size:11px;color:var(--muted);padding:2px 2px 0}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:900px){.charts{grid-template-columns:1fr}.list-head,.row{grid-template-columns:36px 110px 1fr 70px 70px 70px} .list-head span:nth-child(n+7),.row div:nth-child(n+7){display:none} .layout{grid-template-columns:1fr}}
 @media(max-width:640px){
-  .top{padding:8px;flex-wrap:wrap;gap:8px;padding-top:max(8px,env(safe-area-inset-top))}
+  .top{position:static;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));flex-wrap:wrap;gap:8px}
   .brand{font-size:13px;width:100%}
-  .stats{overflow-x:auto;max-width:100%;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .stats{flex-wrap:nowrap;min-width:0;overflow-x:auto;max-width:100%;padding-bottom:4px;-webkit-overflow-scrolling:touch}
   .stat{min-width:90px;padding:4px 8px}
-  .stat b{font-size:11.5px}
+  .stat b{font-size:12px}
   .list-head,.row{grid-template-columns:32px 100px 1fr 60px}
   .list-head span:nth-child(n+5),.row div:nth-child(n+5){display:none}
   .filter-builder{flex-direction:column}
@@ -109,41 +112,54 @@ html{scroll-behavior:smooth}
   /* 移动端触摸目标 ≥44px */
   .btn{padding:11px 12px;font-size:13px}
   .btn.small{padding:9px 12px;font-size:13px}
-  .toolbar-row input,.toolbar-row select,.search-wrap input{padding:11px 12px;font-size:15px}
+  .toolbar-row input,.toolbar-row select,.search-wrap input{padding:11px 12px;font-size:16px}
   .node{padding:11px 10px;font-size:14px}
   .tree-toggle{width:28px;height:28px;font-size:13px}
-  .row input[type=checkbox]{width:18px;height:18px}
-  .viewport{height:calc(100vh - 200px)}
+  .tree-toggle::before{inset:-8px}
+  .viewport{height:calc(100vh - 200px);height:calc(100dvh - 200px)}
   .toast{bottom:max(18px,env(safe-area-inset-bottom));max-width:calc(100vw - 32px);text-align:center}
-  .debug{right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:calc(100vw - 16px)}
+  .debug{right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:calc(100vw - 16px)}
 }
-.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(2,6,23,.45);z-index:50;padding:16px}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(2,6,23,.45);z-index:50;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .modal.open{display:grid}
 .modal-card{width:min(760px,96vw);background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .modal-head{padding:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
-.modal-body{padding:12px;max-height:70vh;overflow:auto}
+.modal-body{padding:12px;max-height:70vh;max-height:70dvh;overflow:auto}
 .cmd-input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text)}
-.cmd-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:50vh;overflow:auto}
-.cmd-item{padding:10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:var(--panel2)}
+.cmd-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:50vh;overflow:auto}
+.cmd-item{padding:10px;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:var(--panel2);display:flex;align-items:center;gap:6px;min-height:44px}
 .cmd-item.active{outline:2px solid var(--primary);border-color:var(--primary)}
-.debug{position:fixed;right:12px;bottom:12px;width:min(420px,96vw);background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:none;z-index:45}
+.debug{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:min(420px,96vw);background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:none;z-index:45}
 .debug.open{display:block}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
 .pill{padding:6px 8px;border:1px solid var(--border);background:var(--panel2);border-radius:10px}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:999px;box-shadow:var(--shadow);display:none;z-index:60}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:999px;box-shadow:var(--shadow);display:none;z-index:60}
 .toast.show{display:block}
 .mobile-toggle{display:none}
-@media(max-width:900px){.sidebar{position:fixed;inset:58px 0 0 0;transform:translateX(-100%);transition:.22s;z-index:35}.sidebar.open{transform:none}.mobile-toggle{display:inline-flex}}
-.tag{padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:var(--panel);font-size:11px}
+@media(max-width:900px){.sidebar{position:fixed;inset:0;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));transform:translateX(-100%);transition:.22s;z-index:35}.sidebar.open{transform:none}.mobile-toggle{display:inline-flex}}
+.tag{padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:var(--panel);font-size:12px}
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:320px;color:var(--muted);gap:12px;text-align:center}
 .empty-state i{font-size:36px;font-style:normal;opacity:.6}
 .empty-state p{margin:0;font-size:13px}
-.tree-toggle{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;cursor:pointer;user-select:none;font-size:11px;color:var(--muted);transition:all .15s}
+.tree-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;cursor:pointer;-webkit-user-select:none;user-select:none;font-size:12px;color:var(--muted);transition:all .15s}
+/* 透明 hit-area：视觉 18×18，触控 44×44 */
+.tree-toggle::before{content:"";position:absolute;inset:-13px}
 .tree-toggle:hover{background:var(--border);color:var(--text)}
-.chart-tooltip{position:absolute;background:rgba(15,23,42,.92);backdrop-filter:blur(4px);color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-family:ui-monospace,monospace;pointer-events:none;display:none;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1)}
+.chart-tooltip{position:absolute;background:rgba(15,23,42,.92);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;padding:4px 8px;border-radius:6px;font-size:12px;font-family:ui-monospace,monospace;pointer-events:none;display:none;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1)}
 [data-theme=dark] .chart-tooltip{background:rgba(2,6,23,.95);border-color:rgba(255,255,255,.15)}
 .alarm-link{color:var(--primary);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .alarm-link:hover{color:var(--primary2)}
+/* 复选框：元素本身 44×44 透明 hit-area，视觉方框 18×18 由 ::before 绘制（触屏易点） */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:44px;height:44px;margin:-13px;padding:0;border:0;background:transparent;cursor:pointer;display:inline-grid;place-items:center;flex:none;vertical-align:middle;touch-action:manipulation}
+input[type=checkbox]::before{content:"";width:18px;height:18px;border:1px solid var(--border);border-radius:5px;background:var(--panel2)}
+input[type=checkbox]:checked::before{background:var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--primary)}
+input[type=checkbox]:indeterminate::before{background:var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--primary)}
+input[type=checkbox]:focus-visible{outline:2px solid var(--primary);outline-offset:-4px}
+/* 小屏可折叠筛选面板（原生 details，零脚本） */
+.filter-fold{border:1px solid var(--border);border-radius:12px;background:var(--panel2);padding:0 10px 10px}
+.filter-fold>summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:13px;font-weight:600}
+.filter-fold[open]>summary{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -166,16 +182,16 @@ html{scroll-behavior:smooth}
 </div>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="group-head"><b>设备分组</b><span class="badge" id="groupCount">-</span></div>
-    <div style="display:flex;gap:6px"><input id="newGroupName" placeholder="新建分组名" style="flex:1;padding:7px 9px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text)"><button class="btn small primary" id="btnAddGroup">新建</button></div>
+    <div class="group-head"><b>设备分组</b><span class="badge" id="groupCount">-</span><button class="btn small mobile-toggle" id="btnCloseSidebar">关闭</button></div>
+    <div style="display:flex;gap:8px"><input id="newGroupName" placeholder="新建分组名" style="flex:1;padding:7px 9px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text)"><button class="btn small primary" id="btnAddGroup">新建</button></div>
     <div class="tree" id="groupTree"></div>
-    <div style="display:flex;gap:6px"><button class="btn small" id="btnRenameGroup">重命名</button><button class="btn small" id="btnDeleteGroup">删除</button></div>
+    <div style="display:flex;gap:8px"><button class="btn small" id="btnRenameGroup">重命名</button><button class="btn small" id="btnDeleteGroup">删除</button></div>
     <div style="border-top:1px solid var(--border);padding-top:8px">
       <b style="font-size:12px">标签</b>
       <div id="tagBox" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-      <div style="display:flex;gap:6px;margin-top:6px"><input id="newTag" placeholder="新标签" style="flex:1;padding:6px 8px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text)"><button class="btn small" id="btnAddTag">添加</button></div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="newTag" placeholder="新标签" style="flex:1;padding:6px 8px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text)"><button class="btn small" id="btnAddTag">添加</button></div>
     </div>
-    <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px">
+    <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:8px">
       <button class="btn small" id="btnExportCsv">导出 CSV（筛选结果）</button>
       <button class="btn small" id="btnExportJson">导出 JSON</button>
       <label class="btn small" style="text-align:center;cursor:pointer">导入 JSON<input id="importFile" type="file" accept="application/json" hidden></label>
@@ -192,6 +208,8 @@ html{scroll-behavior:smooth}
         <span class="badge" id="filterInfo">筛选: 0</span>
         <span class="badge" id="selectInfo">已选: 0</span>
       </div>
+      <details class="filter-fold" id="filterFold" open>
+      <summary>筛选条件</summary>
       <div class="filter-builder" id="filterBuilder">
         <select id="fNameOp"><option value="">名称条件</option><option value="contains">包含</option><option value="notContains">不包含</option><option value="equals">等于</option><option value="starts">开头是</option><option value="ends">结尾是</option></select>
         <input id="fNameVal" placeholder="名称值">
@@ -206,6 +224,7 @@ html{scroll-behavior:smooth}
         <select id="fLogic"><option value="AND">AND</option><option value="OR">OR</option></select>
         <button class="btn small primary" id="btnApplyFilter">应用筛选</button>
       </div>
+      </details>
       <div class="sort-area">
         <b style="font-size:12px">多字段排序</b>
         <select id="sort1"><option value="">排序1</option><option value="temperature">温度</option><option value="cpu">CPU</option><option value="power">功率</option><option value="voltage">电压</option><option value="current">电流</option><option value="latency">延迟</option><option value="battery">电量</option><option value="lastUpdate">更新时间</option><option value="status">状态</option></select>
@@ -241,11 +260,11 @@ html{scroll-behavior:smooth}
         <div class="phantom" id="phantom"></div>
         <div class="content" id="content"></div>
       </div>
-      <div class="footer"><span id="footerInfo">-</span><span style="display:flex;gap:6px"><button class="btn small" id="btnScrollTop">Home 顶部</button><button class="btn small" id="btnScrollMid">滚动到一半</button><button class="btn small" id="btnDisconnect">模拟断线</button><button class="btn small" id="btnReconnect">重连</button></span></div>
+      <div class="footer"><span id="footerInfo">-</span><span style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" id="btnScrollTop">Home 顶部</button><button class="btn small" id="btnScrollMid">滚动到一半</button><button class="btn small" id="btnDisconnect">模拟断线</button><button class="btn small" id="btnReconnect">重连</button></span></div>
     </div>
 
     <div class="alarm-panel">
-      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b>告警中心（自动去重 · 5分钟）</b><span style="display:flex;gap:6px"><select id="alarmLevel"><option value="">全部等级</option><option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option></select><button class="btn small" id="btnAckAll">批量确认</button><button class="btn small" id="btnClearAlarm">清空已确认</button></span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b>告警中心（自动去重 · 5分钟）</b><span style="display:flex;flex-wrap:wrap;gap:8px"><select id="alarmLevel"><option value="">全部等级</option><option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option></select><button class="btn small" id="btnAckAll">批量确认</button><button class="btn small" id="btnClearAlarm">清空已确认</button></span></div>
       <div class="alarm-list" id="alarmList"></div>
     </div>
   </main>
@@ -280,7 +299,7 @@ const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>[...el.querySe
 const uid=(p='id')=>p+'-'+Math.random().toString(36).slice(2,9);
 const nowStr=()=>new Date().toLocaleString();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const debounce=(fn,ms)=>{let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+const debounce=(fn,ms)=>{let t;const d=(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)};d.cancel=()=>clearTimeout(t);return d};
 const fmt=(n,d=1)=>Number(n).toFixed(d);
 const fmtInt=(n)=>Number(n||0).toLocaleString('en-US');
 const escapeHTML=(s)=>{if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')};
@@ -400,7 +419,7 @@ class VirtualList{
     this.end=0;
     this.onScroll=this.onScroll.bind(this);
     this.onResize=debounce(this.onResize.bind(this),100);
-    this.vp.addEventListener('scroll',this.onScroll);
+    this.vp.addEventListener('scroll',this.onScroll,{passive:true});
     window.addEventListener('resize',this.onResize);
     // 事件委托：避免在每次滚动重建 DOM 时为每行重复绑定闭包监听器
     this.onClick = (e) => {
@@ -491,6 +510,7 @@ class VirtualList{
     $('#dRenderMs')&&($('#dRenderMs').textContent=fmt(this.avgMs,1));
   }
   destroy(){
+    if(this.onResize.cancel) this.onResize.cancel();
     this.vp.removeEventListener('scroll',this.onScroll);
     window.removeEventListener('resize',this.onResize);
     this.ct.removeEventListener('click',this.onClick);
@@ -603,6 +623,8 @@ class FakeWebSocket{
     // occasional disconnect
     if(Math.random()<0.008){ this.disconnect(); this.reconnectTimer=setTimeout(()=>this.connect(), 1200+Math.random()*1200); }
   }
+  suspend(){ if(this.timer){ clearInterval(this.timer); this.timer=null; this._suspended=true } }
+  resume(){ if(!this._suspended) return; this._suspended=false; if(this.connected) this.start() }
   destroy(){clearInterval(this.timer); clearTimeout(this.reconnectTimer)}
 }
 const fakeWs=new FakeWebSocket(bus);
@@ -699,7 +721,8 @@ let alarmTimer=0;
 function scheduleAlarms(){ if(alarmTimer) return; alarmTimer=setTimeout(()=>{ alarmTimer=0; renderAlarms(); },200); }
 function renderAlarms(){
   const list=$('#alarmList'); const lvl=$('#alarmLevel').value; const alarms=store.getState().alarms.filter(a=> !lvl || a.level===lvl).slice(0,200);
-  list.innerHTML=alarms.map(a=>`<div class="alarm"><div><b>${escapeHTML(a.type)} · ${escapeHTML(a.level)}</b> <small><span class="alarm-link" data-dev="${escapeHTML(a.deviceId)}">${escapeHTML(a.deviceId)}</span> 值 ${fmt(a.value)} 阈值 ${a.threshold}</small><br><small>${new Date(a.timestamp).toLocaleString()}</small></div><span style="display:flex;gap:6px"><button class="btn small" data-ack="${escapeHTML(a.id)}">${a.acknowledged?'已确认':'确认'}</button><button class="btn small" data-del="${escapeHTML(a.id)}">删除</button></span></div>`).join('')||'<small style="color:var(--muted)">暂无告警</small>';
+  const html=alarms.map(a=>`<div class="alarm"><div><b>${escapeHTML(a.type)} · ${escapeHTML(a.level)}</b> <small><span class="alarm-link" data-dev="${escapeHTML(a.deviceId)}">${escapeHTML(a.deviceId)}</span> 值 ${fmt(a.value)} 阈值 ${a.threshold}</small><br><small>${new Date(a.timestamp).toLocaleString()}</small></div><span style="display:flex;gap:8px"><button class="btn small" data-ack="${escapeHTML(a.id)}">${a.acknowledged?'已确认':'确认'}</button><button class="btn small" data-del="${escapeHTML(a.id)}">删除</button></span></div>`).join('')||'<small style="color:var(--muted)">暂无告警</small>';
+  if(list._html===html) return; list._html=html; list.innerHTML=html;
 }
 function renderGroups(){
   const groups=store.getState().groups; const sel=store.getState().selectedGroup; const map=new Map(groups.map(g=>[g.id,g])); const roots=groups.filter(g=>!g.parent);
@@ -738,7 +761,7 @@ function buildDrawer(d){
   const body=$('#drawerBody');
   body.innerHTML=`<div class="kv"><b>ID</b><span id="dwDevId" data-id="${escapeHTML(d.id)}">${escapeHTML(d.id)}</span><b>名称</b><span id="dwName">${escapeHTML(d.name)}</span><b>区域</b><span>${escapeHTML(d.region)} / ${escapeHTML(d.city)}</span><b>状态</b><span id="dwStatus"><span class="status ${escapeHTML(d.status)}">${escapeHTML(d.status)}</span></span><b>网络</b><span>${escapeHTML(d.network)}</span><b>版本</b><span id="dwVersion">${escapeHTML(d.version)} · seq ${escapeHTML(d._seq)}</span><b>更新</b><span id="dwLastUpdate">${new Date(d.lastUpdate).toLocaleString()}</span></div>
   <div class="grid2"><div class="pill">CPU <b id="dwCpu">${escapeHTML(d.cpu)}%</b></div><div class="pill">内存 <b>${escapeHTML(d.memory)}%</b></div><div class="pill">温度 <b id="dwTemp">${fmt(d.temperature)}°C</b></div><div class="pill">功率 <b id="dwPower">${fmt(d.power)}W</b></div><div class="pill">电压 <b>${escapeHTML(d.voltage)}V</b></div><div class="pill">电流 <b>${escapeHTML(d.current)}A</b></div><div class="pill">延迟 <b id="dwLat">${escapeHTML(d.latency)}ms</b></div><div class="pill">电量 <b id="dwBat">${escapeHTML(d.battery)}%</b></div></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="btnMoveToMaint">移至维护组 (乐观更新)</button><button class="btn small" id="btnAddTagToDev">添加标签</button><button class="btn small" id="btnDelDev">删除设备</button><button class="btn small" id="btnFetchDetail">模拟 fetchDetail (竞态)</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="btnMoveToMaint">移至维护组 (乐观更新)</button><button class="btn small" id="btnAddTagToDev">添加标签</button><button class="btn small" id="btnDelDev">删除设备</button><button class="btn small" id="btnFetchDetail">模拟 fetchDetail (竞态)</button></div>
   <div id="fetchState" style="font-size:12px;color:var(--muted)"></div>
   <div class="charts"><div class="chart-wrap"><b style="font-size:12px">CPU</b><canvas id="cCpu"></canvas><div class="chart-tooltip" id="tipCpu"></div></div><div class="chart-wrap"><b style="font-size:12px">温度</b><canvas id="cTemp"></canvas><div class="chart-tooltip" id="tipTemp"></div></div><div class="chart-wrap"><b style="font-size:12px">功率</b><canvas id="cPower"></canvas><div class="chart-tooltip" id="tipPower"></div></div><div class="chart-wrap"><b style="font-size:12px">延迟</b><canvas id="cLat"></canvas><div class="chart-tooltip" id="tipLat"></div></div></div>
   <div><b style="font-size:12px">历史告警</b><div id="dwAlarmList" style="font-size:12px;color:var(--muted)">${store.getState().alarms.filter(a=>a.deviceId===d.id).slice(0,5).map(a=>`· ${escapeHTML(a.type)} ${escapeHTML(a.level)} ${new Date(a.timestamp).toLocaleTimeString()}`).join('<br>')||'无'}</div></div>
@@ -813,7 +836,7 @@ function closeDrawer(){ $('#drawer').classList.remove('open'); currentDrawerId=n
 
 /* ========== Canvas Chart ========== */
 function drawChart(canvasId, data, color){
-  const c=document.getElementById(canvasId); if(!c) return; const dpr=window.devicePixelRatio||1; const rect=c.getBoundingClientRect(); const w=rect.width||480, h=180; c.width=w*dpr; c.height=h*dpr; c.style.width=w+'px'; c.style.height=h+'px';
+  const c=document.getElementById(canvasId); if(!c) return; const dpr=Math.min(window.devicePixelRatio||1,2); const rect=c.getBoundingClientRect(); const w=rect.width||480, h=180; c.width=w*dpr; c.height=h*dpr; c.style.width=w+'px'; c.style.height=h+'px';
   const ctx=c.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
   ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--panel2')||'#fff'; ctx.fillRect(0,0,w,h);
   if(!data.length){ctx.fillStyle='#94a3b8';ctx.fillText('暂无数据',10,20);return}
@@ -935,18 +958,22 @@ function init(){
   // theme
   document.documentElement.setAttribute('data-theme', store.getState().ui.theme);
   $('#btnTheme').textContent= store.getState().ui.theme==='dark'?'☀️ 浅色':'🌙 深色';
+  // 小屏默认折叠筛选面板，避免首屏被 12 个筛选控件占满
+  if(window.matchMedia('(max-width:640px)').matches) $('#filterFold').open=false;
   // task listeners (registered once)
   bus.on('task:progress',updateBatchUI);
   bus.on('task:completed',()=>{ recompute(); renderAlarms(); updateBatchUI(); toast('批量完成'); logger.info('Batch','completed',{}); });
   // generate devices
   const t0=performance.now(); const {arr,map}=genDevices(50000); store.setState({devices:arr,deviceMap:map}); logger.info('Init',`generated 50000 in ${fmt(performance.now()-t0,1)}ms`,{});
   // restore persisted
-  const savedFilters=loadStored('filters',null,v=>typeof v==='object'&&!Array.isArray(v)); if(savedFilters){ $('#searchInput').value=savedFilters.search||''; $('#fNameOp').value=savedFilters.nameOp||''; $('#fNameVal').value=savedFilters.nameVal||''; $('#fCpuOp').value=savedFilters.cpuOp||''; $('#fCpuVal').value=savedFilters.cpuVal||''; $('#fTempOp').value=savedFilters.tempOp||''; $('#fTempVal').value=savedFilters.tempVal||''; $('#fLatOp').value=savedFilters.latOp||''; $('#fLatVal').value=savedFilters.latVal||''; $('#fStatus').value=savedFilters.status||''; if(Array.isArray(savedFilters.region)) [...$('#fRegion').options].forEach(o=>o.selected=savedFilters.region.includes(o.value)); if(savedFilters.groupId) store.setState({selectedGroup:savedFilters.groupId}); }
-  const savedSorting=loadStored('sorting',null,v=>Array.isArray(v)&&v.every(x=>x&&typeof x==='object')); if(savedSorting && savedSorting.length){ if(savedSorting[0]){$('#sort1').value=savedSorting[0].key; $('#sort1Dir').value=savedSorting[0].dir} if(savedSorting[1]){$('#sort2').value=savedSorting[1].key; $('#sort2Dir').value=savedSorting[1].dir} if(savedSorting[2]){$('#sort3').value=savedSorting[2].key; $('#sort3Dir').value=savedSorting[2].dir} }
+  const savedFilters=loadStored('filters',null,v=>typeof v==='object'&&!Array.isArray(v)); if(savedFilters){ const sv=(k)=>typeof savedFilters[k]==='string'?savedFilters[k]:''; $('#searchInput').value=sv('search'); $('#fNameOp').value=sv('nameOp'); $('#fNameVal').value=sv('nameVal'); $('#fCpuOp').value=sv('cpuOp'); $('#fCpuVal').value=sv('cpuVal'); $('#fTempOp').value=sv('tempOp'); $('#fTempVal').value=sv('tempVal'); $('#fLatOp').value=sv('latOp'); $('#fLatVal').value=sv('latVal'); $('#fStatus').value=sv('status'); if(Array.isArray(savedFilters.region)) [...$('#fRegion').options].forEach(o=>o.selected=savedFilters.region.includes(o.value)); if(sv('groupId')) store.setState({selectedGroup:sv('groupId')}); }
+  const savedSorting=loadStored('sorting',null,v=>Array.isArray(v)&&v.every(x=>x&&typeof x==='object')); const okSort=(s)=>!!s&&typeof s.key==='string'&&(s.dir==='ASC'||s.dir==='DESC'); if(savedSorting && savedSorting.length){ if(okSort(savedSorting[0])){$('#sort1').value=savedSorting[0].key; $('#sort1Dir').value=savedSorting[0].dir} if(okSort(savedSorting[1])){$('#sort2').value=savedSorting[1].key; $('#sort2Dir').value=savedSorting[1].dir} if(okSort(savedSorting[2])){$('#sort3').value=savedSorting[2].key; $('#sort3Dir').value=savedSorting[2].dir} }
   // vlist
   vlist=new VirtualList($('#viewport'),$('#content'),$('#phantom'),40,12);
   recompute(); renderGroups(); updateSelectInfo(); renderAlarms(); updateHeader(); updateBatchUI();
   fakeWs.connect();
+  // 页面隐藏时暂停伪 WebSocket 推送（省电），恢复时重启；rAF 主循环由浏览器自动暂停
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) fakeWs.suspend(); else fakeWs.resume(); });
   // FPS monitor
   let last=performance.now(), frames=0; function fpsLoop(){ frames++; const now=performance.now(); if(now-last>1000){ $('#dFps').textContent=frames; frames=0; last=now; $('#dDom').textContent=document.getElementsByTagName('*').length; $('#dTotal').textContent=fmtInt(store.getState().devices.length); $('#dWs').textContent=fakeWs.msgCount; $('#dUps').textContent=upsCounter; upsCounter=0; $('#dStore').textContent=store.updateCount; $('#dBus').textContent=bus.count; } requestAnimationFrame(fpsLoop)} requestAnimationFrame(fpsLoop);
   setInterval(()=>{ updateHeader(); },1000);
@@ -982,6 +1009,7 @@ $('#groupTree').onclick=(e)=>{
   store.setState({selectedGroup:gid});
   renderGroups();
   recompute();
+  if(window.matchMedia('(max-width:900px)').matches) $('#sidebar').classList.remove('open');
   /* 返回值忽略：分组选择持久化失败不影响本次切换 */
   storage.debouncedSet('selectedGroup',gid);
 };
@@ -1162,7 +1190,7 @@ $('#importFile').onchange=async (e)=>{
     const errNotice = errors.length ? `<span style="color:var(--danger);font-weight:bold">（存在 ${errors.length} 条错误将被跳过）</span>` : '';
     const btnLabel = errors.length ? `确认仅导入有效数据 (${normalized.length} 条)` : `确认导入 (${normalized.length} 条)`;
     $('#importModal').classList.add('open');
-    $('#importBody').innerHTML=`<div style="font-size:12px">解析: ${json.length} 条 · 有效 ${normalized.length} 条 · 错误 ${errors.length} 条 ${errNotice}</div><div style="max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:8px;margin-top:8px;font-family:monospace;font-size:12px">${errors.slice(0,20).map(e=>`<div style="color:var(--danger)">${escapeHTML(e)}</div>`).join('')||'<div style="color:var(--success)">无错误</div>'}<hr>${normalized.slice(0,3).map(d=>`<div>${escapeHTML(JSON.stringify(d).slice(0,140))}</div>`).join('')}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" id="btnConfirmImport">${btnLabel}</button><button class="btn" id="btnCancelImport">取消</button></div>`;
+    $('#importBody').innerHTML=`<div style="font-size:12px">解析: ${json.length} 条 · 有效 ${normalized.length} 条 · 错误 ${errors.length} 条 ${errNotice}</div><div style="max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:8px;margin-top:8px;font-family:monospace;font-size:12px">${errors.slice(0,20).map(e=>`<div style="color:var(--danger)">${escapeHTML(e)}</div>`).join('')||'<div style="color:var(--success)">无错误</div>'}<hr>${normalized.slice(0,3).map(d=>`<div>${escapeHTML(JSON.stringify(d).slice(0,140))}</div>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn primary" id="btnConfirmImport">${btnLabel}</button><button class="btn" id="btnCancelImport">取消</button></div>`;
     $('#btnCancelImport').onclick=()=>$('#importModal').classList.remove('open');
     $('#btnConfirmImport').onclick=()=>{
       const map=store.getState().deviceMap; const devices=[...store.getState().devices]; let added=0; const addedIds=[]; normalized.forEach(d=>{ if(!map.has(d.id)){ devices.push(d); map.set(d.id,d); added++; addedIds.push(d.id) }}); store.setState({devices});
@@ -1205,6 +1233,7 @@ $('#btnRedo').onclick=()=>{history.redo(); toast('已重做')};
 $('#btnScrollTop').onclick=()=>vlist.scrollToIndex(0);
 $('#btnScrollMid').onclick=()=>vlist.scrollToIndex(Math.floor(filteredSorted.length/2));
 $('#btnMobileGroup').onclick=()=>$('#sidebar').classList.toggle('open');
+$('#btnCloseSidebar').onclick=()=>$('#sidebar').classList.remove('open');
   $('#viewport').setAttribute('tabindex','0');
 
 // footer sort click
@@ -1213,7 +1242,9 @@ $$('.list-head [data-sort]').forEach(el=>el.onclick=()=>{
 });
 
 // ensure cleanup on unload
-window.addEventListener('beforeunload',()=>{ try{storage.flush()}catch(e){} fakeWs.destroy(); vlist.destroy(); if(rafId) cancelAnimationFrame(rafId); clearTimeout(refreshTimer); if(renderRaf) cancelAnimationFrame(renderRaf); ro.disconnect(); });
+const cleanup=()=>{ try{storage.flush()}catch(e){} fakeWs.destroy(); vlist.destroy(); if(rafId) cancelAnimationFrame(rafId); clearTimeout(refreshTimer); if(renderRaf) cancelAnimationFrame(renderRaf); ro.disconnect(); };
+window.addEventListener('beforeunload',cleanup);
+window.addEventListener('pagehide',cleanup);
 
 init();
 
