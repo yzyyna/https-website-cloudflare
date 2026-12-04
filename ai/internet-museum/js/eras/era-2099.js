@@ -163,7 +163,7 @@ export function initEra2099() {
             <strong>${cfg.name}</strong>
             <small>${cfg.era} 年代</small>
           </div>
-          <span style="font-size: 11px; color: #38bdf8; opacity: 0.8;">拖拽/点选</span>
+          <span style="font-size: 12px; color: #38bdf8; opacity: 0.8;">拖拽/点选</span>
         `;
 
         // 拖拽开始

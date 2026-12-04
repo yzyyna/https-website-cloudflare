@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 3. 声音开关绑定
   const soundToggleBtn = document.getElementById('sound-toggle-btn');
+  const soundIcon = document.getElementById('sound-status-icon');
   const soundLabel = document.getElementById('sound-status-label');
 
   function updateSoundUI(enabled) {
@@ -50,12 +51,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (enabled) {
         soundToggleBtn.classList.add('sound-on');
         soundToggleBtn.classList.remove('sound-off');
-        if (soundLabel) soundLabel.textContent = '🔊 音效开启';
+        if (soundIcon) soundIcon.textContent = '🔊';
+        if (soundLabel) soundLabel.textContent = '音效开启';
       } else {
         soundToggleBtn.classList.add('sound-off');
         soundToggleBtn.classList.remove('sound-on');
-        if (soundLabel) soundLabel.textContent = '🔇 音效已静音';
+        if (soundIcon) soundIcon.textContent = '🔇';
+        if (soundLabel) soundLabel.textContent = '音效已静音';
       }
+      // 窄屏只留图标时，读屏仍能读出当前状态与操作
+      soundToggleBtn.setAttribute('aria-label', enabled ? '音效开启，点击切换' : '音效已静音，点击切换');
     }
   }
 

@@ -33,7 +33,19 @@ button {
 
 input, textarea {
   font-family: inherit;
-  font-size: 14px;
+  /* ≥16px：iOS 聚焦输入框时不会自动放大整页 */
+  font-size: 16px;
+}
+
+/* 交互控件去掉双击缩放与点击延迟（不影响滚动与双指缩放） */
+button,
+[role="button"],
+a,
+input,
+textarea,
+select,
+.clickable {
+  touch-action: manipulation;
 }
 
 /* 遵守规范：保证文本完整展示，避免自主省略截断 */

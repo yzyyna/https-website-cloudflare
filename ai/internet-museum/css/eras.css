@@ -91,7 +91,7 @@
 }
 
 .icon-label-sim {
-  font-size: 11px;
+  font-size: 12px;
   color: #ffffff;
   text-shadow: 1px 1px 1px #000;
   line-height: 1.2;
@@ -124,16 +124,37 @@
   align-items: center;
 }
 
+/* 触控目标扩到 44×44，可见外观仍是 18×16 的复古小按钮：
+   灰色面板与立体边框画在伪元素上，按钮本体透明、只负责接住点击；
+   负外边距让标题栏高度不变，点击热区上下各溢出 12px */
 .win98-title-controls button {
+  position: relative;
+  isolation: isolate;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: bold;
+  color: #000;
+}
+
+.win98-title-controls button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 16px;
+  transform: translate(-50%, -50%);
   background: #c0c0c0;
   border-top: 1px solid #fff;
   border-left: 1px solid #fff;
   border-right: 1px solid #404040;
   border-bottom: 1px solid #404040;
-  font-size: 11px;
-  font-weight: bold;
-  padding: 0 4px;
-  color: #000;
+  z-index: -1;
 }
 
 .win98-window-body {
@@ -178,8 +199,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   margin-bottom: 12px;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid #222;
 }
 
@@ -225,6 +248,9 @@
   font-weight: bold;
   cursor: pointer;
   color: #000;
+  /* 触控目标 ≥44×44 */
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .win98-button:active {
@@ -266,7 +292,7 @@
   border-right: 1px solid #ffffff;
   border-bottom: 1px solid #ffffff;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: #000;
 }
 
@@ -352,6 +378,13 @@
   letter-spacing: 3px;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* 触控目标 ≥44 高，数字仍居中 */
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .counter-digits-box.easter-rainbow {
@@ -397,6 +430,8 @@
   font-size: 12px;
   font-weight: bold;
   cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .y2k-guestbook-box {
@@ -420,6 +455,7 @@
   color: #fff;
   padding: 8px 12px;
   border-radius: 4px;
+  min-height: 44px;
 }
 
 .guestbook-list-container {
@@ -486,6 +522,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* 窄屏放不下时换行，不把右侧统计挤出展厅 */
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 
 .forum-breadcrumb {
@@ -493,7 +532,7 @@
   color: #94a3b8;
 }
 
-.forum-breadcrumb a {
+.forum-breadcrumb .crumb-link {
   color: #60a5fa;
 }
 
@@ -507,6 +546,9 @@
   cursor: pointer;
   text-decoration: underline;
   animation: pulseGhost 2s infinite;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .forum-main-post {
@@ -527,7 +569,7 @@
 .hot-flame-tag {
   background: #dc2626;
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: bold;
   padding: 2px 6px;
   border-radius: 4px;
@@ -561,7 +603,7 @@
 }
 
 .user-rank {
-  font-size: 11px;
+  font-size: 12px;
   background: #334155;
   color: #94a3b8;
   padding: 2px 6px;
@@ -578,7 +620,8 @@
 .floor-meta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 12px;
   color: #64748b;
   border-bottom: 1px dashed #334155;
@@ -593,7 +636,7 @@
 
 .btn-quote-reply {
   color: #60a5fa;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   /* 与相邻元信息保持 44px 可点高度（视觉仍为文字链） */
   min-height: 44px;
@@ -653,6 +696,7 @@
   border-radius: 4px;
   font-weight: bold;
   font-size: 13px;
+  min-height: 44px;
 }
 
 /* ================= 2012：青春空间 ================= */
@@ -703,7 +747,8 @@
 
 .skin-switcher-pills {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -711,9 +756,11 @@
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 8px;
   border-radius: 4px;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .btn-skin-choice.active {
@@ -732,9 +779,10 @@
   background: rgba(255, 255, 255, 0.05);
   border-radius: 6px;
   padding: 6px 2px;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition: transform 0.2s;
+  min-height: 44px;
 }
 
 .visitor-item:hover {
@@ -798,7 +846,7 @@
 }
 
 .feed-time {
-  font-size: 11px;
+  font-size: 12px;
   color: #94a3b8;
 }
 
@@ -820,6 +868,10 @@
 .btn-feed-like {
   color: #ec4899;
   font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* ================= 2024：算法走廊 ================= */
@@ -917,7 +969,7 @@
 }
 
 .algo-score-chip {
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
   background: #1e293b;
   padding: 2px 6px;
@@ -941,6 +993,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   border-top: 1px solid #1e293b;
   padding-top: 10px;
 }
@@ -961,6 +1015,8 @@
   padding: 4px 8px;
   border-radius: 4px;
   background: rgba(56, 189, 248, 0.1);
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .btn-algo-dismiss {
@@ -969,6 +1025,8 @@
   padding: 4px 8px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .algorithm-alert-banner {
@@ -1045,7 +1103,7 @@
   position: absolute;
   top: 8px;
   right: 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: #38bdf8;
   font-weight: bold;
 }
@@ -1070,6 +1128,8 @@
   justify-content: space-between;
   cursor: grab;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 0.2s;
 }
 
@@ -1081,9 +1141,11 @@
 .btn-quick-snap {
   background: #0284c7;
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 8px;
   border-radius: 4px;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .restoration-final-archive {
@@ -1143,6 +1205,9 @@
 }
 
 @media (max-width: 600px) {
+  #era-1998 {
+    padding: 8px;
+  }
   .crt-monitor-frame {
     border-width: 4px;
     padding: 4px;

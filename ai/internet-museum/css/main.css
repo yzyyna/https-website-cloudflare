@@ -8,11 +8,24 @@
   --primary-accent: #38bdf8;
   --bg-dark: #090d16;
   --border-subtle: rgba(255, 255, 255, 0.12);
+  /* 视口高度与刘海安全区：顶栏/底栏/展厅高度共用同一组变量，改一处即可保持一致 */
+  --viewport-height: 100vh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* 支持动态视口单位时改用 100dvh：移动端地址栏收放不再把底部时间轴顶出屏幕 */
+@supports (height: 100dvh) {
+  :root {
+    --viewport-height: 100dvh;
+  }
 }
 
 #app {
   width: 100vw;
-  height: 100vh;
+  height: var(--viewport-height);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -21,7 +34,7 @@
 
 /* ================= 顶部：年代定位器 ================= */
 .top-locator {
-  height: var(--topbar-height);
+  height: calc(var(--topbar-height) + var(--safe-top));
   background: rgba(13, 18, 30, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -29,7 +42,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  /* 顶部留出刘海安全区，横屏时左右避开刘海/圆角 */
+  padding: var(--safe-top) max(20px, var(--safe-right)) 0 max(20px, var(--safe-left));
   z-index: 100;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
@@ -38,6 +52,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .museum-brand {
@@ -53,7 +68,7 @@
 .museum-brand .brand-badge {
   background: linear-gradient(135deg, #0284c7, #6366f1);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 4px;
 }
@@ -67,6 +82,11 @@
   font-weight: 600;
   color: #38bdf8;
   transition: all 0.3s ease;
+  /* 年代名不竖排折行：小屏放不下时宁可省略，也不要把顶栏撑成两三行 */
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .locator-center {
@@ -118,8 +138,13 @@
   border-radius: 6px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   transition: all 0.2s;
+  /* 触控目标 ≥44×44，且文案不折行（避免小屏被挤成竖排） */
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
 }
 
 .header-btn:hover {
@@ -167,7 +192,7 @@
 .exhibit {
   flex: 0 0 100vw;
   width: 100vw;
-  height: calc(100vh - var(--topbar-height) - var(--bottombar-height));
+  height: calc(var(--viewport-height) - var(--topbar-height) - var(--bottombar-height) - var(--safe-top) - var(--safe-bottom));
   scroll-snap-align: start;
   position: relative;
   overflow-y: auto;
@@ -176,7 +201,7 @@
 
 /* ================= 底部：时间轴导航 ================= */
 .bottom-timeline {
-  height: var(--bottombar-height);
+  height: calc(var(--bottombar-height) + var(--safe-bottom));
   background: rgba(13, 18, 30, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -184,7 +209,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  /* 底部留出 Home 指示条安全区，横屏时左右避开刘海 */
+  padding: 0 max(24px, var(--safe-right)) var(--safe-bottom) max(24px, var(--safe-left));
   z-index: 100;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
 }
@@ -201,6 +227,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  /* 触控目标 ≥44×44 */
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
 }
 
 .nav-direction-btn:hover {
@@ -259,6 +289,9 @@
   padding: 4px 6px;
   border-radius: 8px;
   transition: transform 0.2s;
+  /* 触控目标 ≥44×44：节点间距由 space-between 保证，不靠压缩按钮宽度 */
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .timeline-node:hover {
@@ -285,10 +318,11 @@
   font-weight: 700;
   color: #94a3b8;
   transition: color 0.3s;
+  white-space: nowrap;
 }
 
 .node-label {
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
   transition: color 0.3s;
 }
@@ -328,7 +362,7 @@
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh;
+  height: var(--viewport-height);
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -339,6 +373,9 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease;
+  /* 弹窗内容高于小屏时可在遮罩内滚动，四周避开安全区 */
+  overflow-y: auto;
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
 }
 
 .museum-modal-backdrop.visible {
@@ -352,6 +389,9 @@
   border-radius: 18px;
   width: 90%;
   max-width: 580px;
+  /* 不超过遮罩可视高度，超出部分在弹窗内部滚动（小屏长文案不被裁掉） */
+  max-height: 100%;
+  overflow-y: auto;
   padding: 28px;
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.66),
               inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -381,6 +421,12 @@
   font-size: 20px;
   padding: 4px 8px;
   border-radius: 4px;
+  /* 触控目标 ≥44×44 */
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-modal-close:hover {
@@ -430,6 +476,7 @@
   border-radius: 8px;
   font-size: 14px;
   transition: transform 0.2s, box-shadow 0.2s;
+  min-height: 44px;
 }
 
 .btn-primary-modal:hover {
@@ -444,7 +491,7 @@
   right: 0;
   width: 520px;
   max-width: 90vw;
-  height: 100vh;
+  height: var(--viewport-height);
   background: #0f172a;
   border-left: 1px solid rgba(255, 255, 255, 0.12);
   z-index: 1000;
@@ -460,7 +507,7 @@
 }
 
 .drawer-header {
-  padding: 20px 24px;
+  padding: calc(20px + var(--safe-top)) max(24px, var(--safe-right)) 20px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   justify-content: space-between;
@@ -478,7 +525,7 @@
 .drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 20px max(24px, var(--safe-right)) 20px 24px;
 }
 
 .archaeology-grid {
@@ -519,7 +566,7 @@
 }
 
 .egg-badge {
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(255, 255, 255, 0.1);
   color: #94a3b8;
   padding: 2px 8px;
@@ -548,16 +595,17 @@
 }
 
 .egg-origin {
-  font-size: 11px;
+  font-size: 12px;
   color: #38bdf8;
 }
 
 .drawer-footer {
-  padding: 16px 24px;
+  padding: 16px max(24px, var(--safe-right)) calc(16px + var(--safe-bottom)) 24px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   background: #090e17;
 }
 
@@ -568,6 +616,7 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: 6px;
   transition: all 0.2s;
+  min-height: 44px;
 }
 
 .btn-secondary:hover {
@@ -578,7 +627,7 @@
 /* 展厅间过渡 toast 不遮挡底部时间轴导航 */
 .museum-toast {
   position: fixed;
-  bottom: 88px;
+  bottom: calc(88px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%) translateY(20px);
   background: rgba(15, 23, 42, 0.95);
@@ -611,7 +660,7 @@
   }
 
   .top-locator {
-    padding: 0 10px;
+    padding: var(--safe-top) max(10px, var(--safe-right)) 0 max(10px, var(--safe-left));
   }
 
   .museum-brand span:nth-child(2) {
@@ -629,16 +678,16 @@
 
   .header-btn {
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .bottom-timeline {
-    padding: 0 10px;
+    padding: 0 max(10px, var(--safe-right)) var(--safe-bottom) max(10px, var(--safe-left));
   }
 
   .nav-direction-btn {
     padding: 6px 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .timeline-track-container {
@@ -650,11 +699,78 @@
   }
 
   .node-year {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .archaeology-drawer {
     width: 100vw;
     max-width: 100vw;
+  }
+}
+
+/* 手机竖屏：顶栏只留年代与图标按钮（品牌与网速胶囊让位），
+   底栏时间轴独占一行、前后站按钮换到第二行——
+   6 个节点与 2 个方向按钮在 360 宽下无法同排满足 ≥44px，必须换行 */
+@media (max-width: 600px) {
+  :root {
+    --bottombar-height: 104px;
+  }
+
+  .top-locator {
+    gap: 6px;
+    padding: var(--safe-top) max(8px, var(--safe-right)) 0 max(8px, var(--safe-left));
+  }
+
+  .museum-brand,
+  .locator-center {
+    display: none;
+  }
+
+  .era-year-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+
+  .locator-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .header-btn {
+    padding: 0 8px;
+  }
+
+  /* 文字标签在窄屏收起，只留图标；按钮 title 仍提供完整说明 */
+  #btn-museum-intro > span:nth-child(2),
+  #sound-status-label,
+  .eggs-widget-label {
+    display: none;
+  }
+
+  .bottom-timeline {
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 4px 8px;
+    padding: 0 max(8px, var(--safe-right)) var(--safe-bottom) max(8px, var(--safe-left));
+  }
+
+  .timeline-track-container {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  #btn-prev-era {
+    order: 2;
+  }
+
+  #btn-next-era {
+    order: 3;
+  }
+
+  .nav-direction-btn {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }

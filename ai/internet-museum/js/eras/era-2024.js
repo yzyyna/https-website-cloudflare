@@ -4,7 +4,7 @@
 
 import { museumStore } from '../state.js';
 import { audioManager } from '../audio.js';
-import { eggsManager } from '../eggs.js';
+import { eggsManager, isTopmostOverlay } from '../eggs.js';
 import { navigationManager } from '../navigation.js';
 
 // 内容数据库（根据用户偏好动态过滤和演化）
@@ -142,6 +142,7 @@ export function initEra2024() {
 
   // 2. 渲染推荐信息流卡片
   const activeHoverTimers = new Set();
+  let renderedSignature = '';
 
   function clearAllHoverTimers() {
     activeHoverTimers.forEach(t => clearTimeout(t));
@@ -149,9 +150,7 @@ export function initEra2024() {
   }
 
   function renderFeedCards() {
-    clearAllHoverTimers();
     if (!feedListEl) return;
-    feedListEl.innerHTML = '';
 
     // 根据偏好确定三类内容的阶梯（level 1~3）
     const getLevel = (score) => {
@@ -172,6 +171,21 @@ export function initEra2024() {
     ];
     categories.sort((a, b) => b.score - a.score);
 
+    /* 只有「顺序 + 阶梯」都变了才重建信息流；否则原地刷新权重读数。
+       整体重建会清掉所有悬停计时器，打断其它卡片正在进行的停留计分 */
+    const signature = categories.map(c => `${c.key}:${c.data.level}`).join('|');
+    const existing = feedListEl.children;
+    if (signature === renderedSignature && existing.length === categories.length) {
+      categories.forEach((catObj, i) => {
+        const chip = existing[i].querySelector('.algo-score-chip');
+        if (chip) chip.textContent = `模型权重: +${catObj.score}`;
+      });
+      return;
+    }
+
+    renderedSignature = signature;
+    clearAllHoverTimers();
+    feedListEl.innerHTML = '';
     categories.forEach((catObj) => {
       const card = createCardElement(catObj);
       feedListEl.appendChild(card);
@@ -299,7 +313,8 @@ function showTransparencyModal() {
 
   const closeBtns = modal.querySelectorAll('.btn-close-transparency');
   const onEsc = (e) => {
-    if (e.key === 'Escape') closer();
+    // 透明度报告可能叠在彩蛋弹窗之上：只在它是最上层时才响应 Esc
+    if (e.key === 'Escape' && isTopmostOverlay(modal)) closer();
   };
   const closer = () => {
     audioManager.playClick();

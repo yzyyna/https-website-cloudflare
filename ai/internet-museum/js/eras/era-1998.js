@@ -15,7 +15,6 @@ export function initEra1998() {
   const dataLed = document.getElementById('modem-led-sd');
   const dialStatusText = document.getElementById('dial-status-text');
   const dialProgressFill = document.getElementById('dial-progress-fill');
-  const dialWindow = document.getElementById('win98-dial-window');
   const connectedBanner = document.getElementById('win98-connected-card');
 
   // 图标物件
@@ -42,6 +41,20 @@ export function initEra1998() {
     if (connectedBanner) connectedBanner.classList.remove('hidden');
   }
 
+  // 拨号进行中：按钮改为取消入口（原先只能 disabled 干等，拨号音与进度都无法中断）
+  let isDialing = false;
+  let progressTimer = 0;
+
+  function resetDialUI(statusText) {
+    clearInterval(progressTimer);
+    isDialing = false;
+    btnConnect.textContent = '连接互联网 (Dial-up)';
+    if (dialStatusText) dialStatusText.textContent = statusText;
+    if (dialProgressFill) dialProgressFill.style.width = '0%';
+    if (statusLed) statusLed.classList.remove('lit');
+    if (dataLed) dataLed.classList.remove('blinking');
+  }
+
   // 2. 点击拨号连接按钮
   if (btnConnect) {
     btnConnect.addEventListener('click', () => {
@@ -61,16 +74,22 @@ export function initEra1998() {
         return;
       }
 
+      if (isDialing) {
+        // 取消拨号：停掉已排定的拨号音与进度定时器，界面回到待机
+        audioManager.stopDialup();
+        resetDialUI('已取消拨号。电话线路空闲，点击下方按钮重新连线。');
+        return;
+      }
+
       // 开始拨号
-      btnConnect.disabled = true;
-      btnConnect.textContent = '拨号连线中...';
-      // 无障碍：禁用期间明确告知读屏用户
-      btnConnect.setAttribute('aria-disabled', 'true');
+      isDialing = true;
+      btnConnect.textContent = '取消拨号 ✕';
+      // 无障碍：拨号期间按钮仍可操作，明确告知读屏用户
       btnConnect.setAttribute('aria-live', 'polite');
       if (statusLed) statusLed.classList.add('lit');
 
       let progressVal = 10;
-      const progressTimer = setInterval(() => {
+      progressTimer = setInterval(() => {
         progressVal = Math.min(95, progressVal + 15);
         if (dialProgressFill) dialProgressFill.style.width = `${progressVal}%`;
       }, 900);
@@ -82,8 +101,7 @@ export function initEra1998() {
         },
         () => {
           clearInterval(progressTimer);
-          btnConnect.disabled = false;
-          btnConnect.removeAttribute('aria-disabled');
+          isDialing = false;
           museumStore.update({ connected1998: true });
           applyConnectedUI();
           eggsManager.showToast('已成功连接到 1998 年互联网世界！');

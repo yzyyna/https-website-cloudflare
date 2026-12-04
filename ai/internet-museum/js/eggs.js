@@ -15,6 +15,13 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+/* 遮罩按 DOM 顺序叠放（后出现的盖在上面）：Esc 只关最上面那一层，
+   避免「彩蛋弹窗 + 算法透明度报告」同时打开时一次按键关掉两层 */
+export function isTopmostOverlay(el) {
+  const overlays = document.querySelectorAll('.museum-modal-backdrop.visible, .archaeology-drawer.visible');
+  return overlays.length > 0 && overlays[overlays.length - 1] === el;
+}
+
 export class EggsManager {
   constructor() {
     this.modalEl = null;
@@ -156,8 +163,8 @@ export class EggsManager {
     this._escBound = true;
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (this.modalEl && this.modalEl.classList.contains('visible')) this.closeUnlockModal();
-      if (this.bookDrawerEl && this.bookDrawerEl.classList.contains('visible')) this.closeBook();
+      if (this.modalEl && this.modalEl.classList.contains('visible') && isTopmostOverlay(this.modalEl)) this.closeUnlockModal();
+      if (this.bookDrawerEl && this.bookDrawerEl.classList.contains('visible') && isTopmostOverlay(this.bookDrawerEl)) this.closeBook();
     });
   }
 

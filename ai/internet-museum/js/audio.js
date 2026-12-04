@@ -10,6 +10,9 @@ class AudioManager {
     this.ctx = null;
     this.bgmPlaying = false;
     this.bgmOscs = [];
+    // 1998 拨号序列的排定节点与定时器，供 stopDialup() 取消
+    this.dialupNodes = [];
+    this.dialupTimers = [];
   }
 
   ensureContext() {
@@ -76,6 +79,11 @@ class AudioManager {
 
   // 1998 经典拨号声合成（双音多频 DTMF + 调制解调器握手噪波）
   playDialup(onProgress, onComplete) {
+    // 防重入：上一段拨号序列残留的发声节点与定时器先清掉
+    this.stopDialup();
+    const schedule = (fn, ms) => { this.dialupTimers.push(setTimeout(fn, ms)); };
+    const track = (node) => { this.dialupNodes.push(node); return node; };
+
     const playFallbackSteps = () => {
       const steps = [
         { text: '初始化端口 COM1...', delay: 600 },
@@ -86,11 +94,11 @@ class AudioManager {
         { text: '已分配 IP: 202.96.128.86 (33.6Kbps)', delay: 6800 }
       ];
       steps.forEach(st => {
-        setTimeout(() => {
+        schedule(() => {
           if (onProgress) onProgress(st.text);
         }, st.delay);
       });
-      setTimeout(() => {
+      schedule(() => {
         if (onComplete) onComplete();
       }, 7200);
     };
@@ -115,8 +123,8 @@ class AudioManager {
     let toneTime = now + 0.5;
 
     dtmfPairs.forEach((pair, idx) => {
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
+      const osc1 = track(this.ctx.createOscillator());
+      const osc2 = track(this.ctx.createOscillator());
       const g = this.ctx.createGain();
 
       osc1.frequency.value = pair[0];
@@ -138,7 +146,7 @@ class AudioManager {
 
     // 2. 拨号完毕后握手高频蜂鸣与调频杂音 (modem handshake screech)
     const screechStart = toneTime + 0.2;
-    const screechOsc = this.ctx.createOscillator();
+    const screechOsc = track(this.ctx.createOscillator());
     const screechGain = this.ctx.createGain();
     screechOsc.type = 'sawtooth';
     screechOsc.frequency.setValueAtTime(1800, screechStart);
@@ -161,7 +169,7 @@ class AudioManager {
       output[i] = Math.random() * 2 - 1;
     }
 
-    const whiteNoise = this.ctx.createBufferSource();
+    const whiteNoise = track(this.ctx.createBufferSource());
     whiteNoise.buffer = noiseBuffer;
 
     const filter = this.ctx.createBiquadFilter();
@@ -182,7 +190,7 @@ class AudioManager {
 
     // 4. 连接成功提示双音
     const successTime = noiseStart + 2.5;
-    const okOsc = this.ctx.createOscillator();
+    const okOsc = track(this.ctx.createOscillator());
     const okGain = this.ctx.createGain();
     okOsc.type = 'square';
     okOsc.frequency.setValueAtTime(523.25, successTime); // C5
@@ -207,14 +215,27 @@ class AudioManager {
     ];
 
     textSteps.forEach(st => {
-      setTimeout(() => {
+      schedule(() => {
         if (onProgress) onProgress(st.text);
       }, st.delay);
     });
 
-    setTimeout(() => {
+    schedule(() => {
       if (onComplete) onComplete();
     }, 6000);
+  }
+
+  /* 取消正在进行的拨号序列：停掉已排定的发声节点与进度定时器。
+     进度回调与完成回调都不会再触发，调用方负责把界面复位 */
+  stopDialup() {
+    this.dialupTimers.forEach(id => clearTimeout(id));
+    this.dialupTimers = [];
+    this.dialupNodes.forEach(node => {
+      try {
+        node.stop();
+      } catch (e) { /* 已结束或尚未启动的节点忽略 */ }
+    });
+    this.dialupNodes = [];
   }
 
   // 2003 个人主页复古 8-bit / MIDI 八音盒旋律

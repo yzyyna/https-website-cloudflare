@@ -300,6 +300,9 @@ class AudioManager {
     this.ctx = null;
     this.bgmPlaying = false;
     this.bgmOscs = [];
+    // 1998 拨号序列的排定节点与定时器，供 stopDialup() 取消
+    this.dialupNodes = [];
+    this.dialupTimers = [];
   }
 
   ensureContext() {
@@ -366,6 +369,11 @@ class AudioManager {
 
   // 1998 经典拨号声合成（双音多频 DTMF + 调制解调器握手噪波）
   playDialup(onProgress, onComplete) {
+    // 防重入：上一段拨号序列残留的发声节点与定时器先清掉
+    this.stopDialup();
+    const schedule = (fn, ms) => { this.dialupTimers.push(setTimeout(fn, ms)); };
+    const track = (node) => { this.dialupNodes.push(node); return node; };
+
     const playFallbackSteps = () => {
       const steps = [
         { text: '初始化端口 COM1...', delay: 600 },
@@ -376,11 +384,11 @@ class AudioManager {
         { text: '已分配 IP: 202.96.128.86 (33.6Kbps)', delay: 6800 }
       ];
       steps.forEach(st => {
-        setTimeout(() => {
+        schedule(() => {
           if (onProgress) onProgress(st.text);
         }, st.delay);
       });
-      setTimeout(() => {
+      schedule(() => {
         if (onComplete) onComplete();
       }, 7200);
     };
@@ -405,8 +413,8 @@ class AudioManager {
     let toneTime = now + 0.5;
 
     dtmfPairs.forEach((pair, idx) => {
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
+      const osc1 = track(this.ctx.createOscillator());
+      const osc2 = track(this.ctx.createOscillator());
       const g = this.ctx.createGain();
 
       osc1.frequency.value = pair[0];
@@ -428,7 +436,7 @@ class AudioManager {
 
     // 2. 拨号完毕后握手高频蜂鸣与调频杂音 (modem handshake screech)
     const screechStart = toneTime + 0.2;
-    const screechOsc = this.ctx.createOscillator();
+    const screechOsc = track(this.ctx.createOscillator());
     const screechGain = this.ctx.createGain();
     screechOsc.type = 'sawtooth';
     screechOsc.frequency.setValueAtTime(1800, screechStart);
@@ -451,7 +459,7 @@ class AudioManager {
       output[i] = Math.random() * 2 - 1;
     }
 
-    const whiteNoise = this.ctx.createBufferSource();
+    const whiteNoise = track(this.ctx.createBufferSource());
     whiteNoise.buffer = noiseBuffer;
 
     const filter = this.ctx.createBiquadFilter();
@@ -472,7 +480,7 @@ class AudioManager {
 
     // 4. 连接成功提示双音
     const successTime = noiseStart + 2.5;
-    const okOsc = this.ctx.createOscillator();
+    const okOsc = track(this.ctx.createOscillator());
     const okGain = this.ctx.createGain();
     okOsc.type = 'square';
     okOsc.frequency.setValueAtTime(523.25, successTime); // C5
@@ -497,14 +505,27 @@ class AudioManager {
     ];
 
     textSteps.forEach(st => {
-      setTimeout(() => {
+      schedule(() => {
         if (onProgress) onProgress(st.text);
       }, st.delay);
     });
 
-    setTimeout(() => {
+    schedule(() => {
       if (onComplete) onComplete();
     }, 6000);
+  }
+
+  /* 取消正在进行的拨号序列：停掉已排定的发声节点与进度定时器。
+     进度回调与完成回调都不会再触发，调用方负责把界面复位 */
+  stopDialup() {
+    this.dialupTimers.forEach(id => clearTimeout(id));
+    this.dialupTimers = [];
+    this.dialupNodes.forEach(node => {
+      try {
+        node.stop();
+      } catch (e) { /* 已结束或尚未启动的节点忽略 */ }
+    });
+    this.dialupNodes = [];
   }
 
   // 2003 个人主页复古 8-bit / MIDI 八音盒旋律
@@ -1103,6 +1124,13 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+/* 遮罩按 DOM 顺序叠放（后出现的盖在上面）：Esc 只关最上面那一层，
+   避免「彩蛋弹窗 + 算法透明度报告」同时打开时一次按键关掉两层 */
+function isTopmostOverlay(el) {
+  const overlays = document.querySelectorAll('.museum-modal-backdrop.visible, .archaeology-drawer.visible');
+  return overlays.length > 0 && overlays[overlays.length - 1] === el;
+}
+
 class EggsManager {
   constructor() {
     this.modalEl = null;
@@ -1244,8 +1272,8 @@ class EggsManager {
     this._escBound = true;
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (this.modalEl && this.modalEl.classList.contains('visible')) this.closeUnlockModal();
-      if (this.bookDrawerEl && this.bookDrawerEl.classList.contains('visible')) this.closeBook();
+      if (this.modalEl && this.modalEl.classList.contains('visible') && isTopmostOverlay(this.modalEl)) this.closeUnlockModal();
+      if (this.bookDrawerEl && this.bookDrawerEl.classList.contains('visible') && isTopmostOverlay(this.bookDrawerEl)) this.closeBook();
     });
   }
 
@@ -1467,7 +1495,6 @@ function initEra1998() {
   const dataLed = document.getElementById('modem-led-sd');
   const dialStatusText = document.getElementById('dial-status-text');
   const dialProgressFill = document.getElementById('dial-progress-fill');
-  const dialWindow = document.getElementById('win98-dial-window');
   const connectedBanner = document.getElementById('win98-connected-card');
 
   // 图标物件
@@ -1494,6 +1521,20 @@ function initEra1998() {
     if (connectedBanner) connectedBanner.classList.remove('hidden');
   }
 
+  // 拨号进行中：按钮改为取消入口（原先只能 disabled 干等，拨号音与进度都无法中断）
+  let isDialing = false;
+  let progressTimer = 0;
+
+  function resetDialUI(statusText) {
+    clearInterval(progressTimer);
+    isDialing = false;
+    btnConnect.textContent = '连接互联网 (Dial-up)';
+    if (dialStatusText) dialStatusText.textContent = statusText;
+    if (dialProgressFill) dialProgressFill.style.width = '0%';
+    if (statusLed) statusLed.classList.remove('lit');
+    if (dataLed) dataLed.classList.remove('blinking');
+  }
+
   // 2. 点击拨号连接按钮
   if (btnConnect) {
     btnConnect.addEventListener('click', () => {
@@ -1513,16 +1554,22 @@ function initEra1998() {
         return;
       }
 
+      if (isDialing) {
+        // 取消拨号：停掉已排定的拨号音与进度定时器，界面回到待机
+        audioManager.stopDialup();
+        resetDialUI('已取消拨号。电话线路空闲，点击下方按钮重新连线。');
+        return;
+      }
+
       // 开始拨号
-      btnConnect.disabled = true;
-      btnConnect.textContent = '拨号连线中...';
-      // 无障碍：禁用期间明确告知读屏用户
-      btnConnect.setAttribute('aria-disabled', 'true');
+      isDialing = true;
+      btnConnect.textContent = '取消拨号 ✕';
+      // 无障碍：拨号期间按钮仍可操作，明确告知读屏用户
       btnConnect.setAttribute('aria-live', 'polite');
       if (statusLed) statusLed.classList.add('lit');
 
       let progressVal = 10;
-      const progressTimer = setInterval(() => {
+      progressTimer = setInterval(() => {
         progressVal = Math.min(95, progressVal + 15);
         if (dialProgressFill) dialProgressFill.style.width = `${progressVal}%`;
       }, 900);
@@ -1534,8 +1581,7 @@ function initEra1998() {
         },
         () => {
           clearInterval(progressTimer);
-          btnConnect.disabled = false;
-          btnConnect.removeAttribute('aria-disabled');
+          isDialing = false;
           museumStore.update({ connected1998: true });
           applyConnectedUI();
           eggsManager.showToast('已成功连接到 1998 年互联网世界！');
@@ -2474,6 +2520,7 @@ function initEra2024() {
 
   // 2. 渲染推荐信息流卡片
   const activeHoverTimers = new Set();
+  let renderedSignature = '';
 
   function clearAllHoverTimers() {
     activeHoverTimers.forEach(t => clearTimeout(t));
@@ -2481,9 +2528,7 @@ function initEra2024() {
   }
 
   function renderFeedCards() {
-    clearAllHoverTimers();
     if (!feedListEl) return;
-    feedListEl.innerHTML = '';
 
     // 根据偏好确定三类内容的阶梯（level 1~3）
     const getLevel = (score) => {
@@ -2504,6 +2549,21 @@ function initEra2024() {
     ];
     categories.sort((a, b) => b.score - a.score);
 
+    /* 只有「顺序 + 阶梯」都变了才重建信息流；否则原地刷新权重读数。
+       整体重建会清掉所有悬停计时器，打断其它卡片正在进行的停留计分 */
+    const signature = categories.map(c => `${c.key}:${c.data.level}`).join('|');
+    const existing = feedListEl.children;
+    if (signature === renderedSignature && existing.length === categories.length) {
+      categories.forEach((catObj, i) => {
+        const chip = existing[i].querySelector('.algo-score-chip');
+        if (chip) chip.textContent = `模型权重: +${catObj.score}`;
+      });
+      return;
+    }
+
+    renderedSignature = signature;
+    clearAllHoverTimers();
+    feedListEl.innerHTML = '';
     categories.forEach((catObj) => {
       const card = createCardElement(catObj);
       feedListEl.appendChild(card);
@@ -2631,7 +2691,8 @@ function showTransparencyModal() {
 
   const closeBtns = modal.querySelectorAll('.btn-close-transparency');
   const onEsc = (e) => {
-    if (e.key === 'Escape') closer();
+    // 透明度报告可能叠在彩蛋弹窗之上：只在它是最上层时才响应 Esc
+    if (e.key === 'Escape' && isTopmostOverlay(modal)) closer();
   };
   const closer = () => {
     audioManager.playClick();
@@ -2812,7 +2873,7 @@ function initEra2099() {
             <strong>${cfg.name}</strong>
             <small>${cfg.era} 年代</small>
           </div>
-          <span style="font-size: 11px; color: #38bdf8; opacity: 0.8;">拖拽/点选</span>
+          <span style="font-size: 12px; color: #38bdf8; opacity: 0.8;">拖拽/点选</span>
         `;
 
         // 拖拽开始
@@ -2987,6 +3048,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 3. 声音开关绑定
   const soundToggleBtn = document.getElementById('sound-toggle-btn');
+  const soundIcon = document.getElementById('sound-status-icon');
   const soundLabel = document.getElementById('sound-status-label');
 
   function updateSoundUI(enabled) {
@@ -2994,12 +3056,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (enabled) {
         soundToggleBtn.classList.add('sound-on');
         soundToggleBtn.classList.remove('sound-off');
-        if (soundLabel) soundLabel.textContent = '🔊 音效开启';
+        if (soundIcon) soundIcon.textContent = '🔊';
+        if (soundLabel) soundLabel.textContent = '音效开启';
       } else {
         soundToggleBtn.classList.add('sound-off');
         soundToggleBtn.classList.remove('sound-on');
-        if (soundLabel) soundLabel.textContent = '🔇 音效已静音';
+        if (soundIcon) soundIcon.textContent = '🔇';
+        if (soundLabel) soundLabel.textContent = '音效已静音';
       }
+      // 窄屏只留图标时，读屏仍能读出当前状态与操作
+      soundToggleBtn.setAttribute('aria-label', enabled ? '音效开启，点击切换' : '音效已静音，点击切换');
     }
   }
 

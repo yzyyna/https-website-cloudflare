@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="互联网考古馆">
   <title>《404 之前：互联网考古馆》- 穿越 1998~2099 的数字文明档案</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E🏛️%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/reset.css">
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/eras.css">
-  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/reset.css?v=2">
+  <link rel="stylesheet" href="css/main.css?v=2">
+  <link rel="stylesheet" href="css/eras.css?v=2">
+  <link rel="stylesheet" href="css/animations.css?v=2">
 </head>
 <body>
   <div id="app">
@@ -42,12 +42,13 @@
         </button>
 
         <button id="sound-toggle-btn" class="header-btn sound-toggle sound-off" title="切换模拟音效开关（Web Audio 合成）">
-          <span id="sound-status-label">🔇 音效已静音</span>
+          <span id="sound-status-icon" aria-hidden="true">🔇</span>
+          <span id="sound-status-label">音效已静音</span>
         </button>
 
         <button id="eggs-widget-btn" class="header-btn eggs-widget" title="查看已发掘的数字遗物与彩蛋">
           <span>🏆</span>
-          <span>考古发现：<strong id="eggs-count-display">0 / 6</strong></span>
+          <span><span class="eggs-widget-label">考古发现：</span><strong id="eggs-count-display">0 / 6</strong></span>
         </button>
       </div>
     </header>
@@ -84,8 +85,8 @@
                 <div class="win98-title-bar">
                   <span>拨号网络 - 连接到 Telecom 163</span>
                   <div class="win98-title-controls">
-                    <button>_</button>
-                    <button>X</button>
+                    <button aria-hidden="true" tabindex="-1">_</button>
+                    <button aria-hidden="true" tabindex="-1">X</button>
                   </div>
                 </div>
                 <div class="win98-window-body">
@@ -102,8 +103,8 @@
                     <div id="dial-progress-fill" class="dial-meter-fill"></div>
                   </div>
 
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
-                    <span style="font-size: 11px; color: #333;">电话号码：16300 | 费率：2.4元/小时</span>
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px;">
+                    <span style="font-size: 12px; color: #333;">电话号码：16300 | 费率：2.4元/小时</span>
                     <button id="btn-1998-connect" class="win98-button">连接互联网 (Dial-up)</button>
                   </div>
 
@@ -150,17 +151,17 @@
                 <div id="visitor-counter-box" class="counter-digits-box" title="传说狂点计数器会有神秘彩蛋...">
                   <span id="visitor-counter-digits">1314</span>
                 </div>
-                <small style="color: #cbd5e1; font-size: 11px; margin-top: 4px; display: block;">你是第 1314 位踏入花园的朋友</small>
+                <small style="color: #cbd5e1; font-size: 12px; margin-top: 4px; display: block;">你是第 1314 位踏入花园的朋友</small>
               </div>
 
               <!-- 怀旧音乐盒播放器 -->
               <div class="y2k-player-box">
                 <div style="font-size: 12px; color: #a5b4fc; margin-bottom: 6px;">🎵 Winamp 迷你播放盒</div>
-                <div id="bgm-2003-status" style="font-size: 11px; color: #38bdf8; margin-bottom: 8px;">就绪：千年之恋.mid</div>
+                <div id="bgm-2003-status" style="font-size: 12px; color: #38bdf8; margin-bottom: 8px;">就绪：千年之恋.mid</div>
                 <button id="btn-2003-bgm" class="y2k-btn-shiny">▶ 试听 8-bit 合成乐</button>
               </div>
 
-              <div style="font-size: 11px; color: #94a3b8; line-height: 1.6;">
+              <div style="font-size: 12px; color: #94a3b8; line-height: 1.6;">
                 站长公告：<br>
                 “期末考试终于结束啦！终于可以天天挂机升级 QQ 太阳了！留言板欢迎大家疯狂踩踩哦~”
               </div>
@@ -200,7 +201,7 @@
         <div class="forum-wrapper">
           <div class="forum-header-bar">
             <div class="forum-breadcrumb">
-              <a href="#" onclick="return false;">社区大厅</a> &gt; <a href="#" onclick="return false;">海阔天空</a> &gt; <span>深夜怪谈与技术探索</span>
+              <span class="crumb-link">社区大厅</span> &gt; <span class="crumb-link">海阔天空</span> &gt; <span>深夜怪谈与技术探索</span>
             </div>
             <div class="forum-stats-widget">
               今日发帖: <strong>842</strong> | 在线人数: <strong>1,894</strong> |
@@ -214,7 +215,7 @@
               <span>【求助悬疑】我的电脑每天凌晨会自动打开一个不存在的网站，怎么办？</span>
               <span id="forum-hot-badge" class="hot-flame-tag hidden">🔥 HOT 火帖推荐</span>
             </h2>
-            <div style="font-size: 12px; color: #94a3b8; display: flex; gap: 20px; align-items: center;">
+            <div style="font-size: 12px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;">
               <span>发帖人：午夜游民</span>
               <span>查看：18,492 | 回复：89</span>
               <button id="btn-forum-upvote" class="btn-forum-primary" style="padding: 4px 12px; font-size: 12px;">
@@ -254,7 +255,7 @@
             <div style="text-align: center;">
               <div style="font-size: 42px; margin-bottom: 6px;">👑</div>
               <strong style="color: #f472b6; font-size: 15px;">唯美主义者丶</strong>
-              <div style="font-size: 11px; color: #facc15; margin-top: 4px;">💎 黄钻尊贵贵族 Lv.7</div>
+              <div style="font-size: 12px; color: #facc15; margin-top: 4px;">💎 黄钻尊贵贵族 Lv.7</div>
             </div>
 
             <!-- 装扮值控制 -->
@@ -294,7 +295,7 @@
               <strong style="color: #f472b6; font-size: 13px;">分享生活，留住感动 · 写说说</strong>
               <textarea id="space-post-input" placeholder="在想什么呢？写下此刻的心情..."></textarea>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 11px; color: #94a3b8;">自动附加机型小尾巴 · 同步发表至好友动态</span>
+                <span style="font-size: 12px; color: #94a3b8;">自动附加机型小尾巴 · 同步发表至好友动态</span>
                 <button id="btn-space-publish" class="y2k-btn-shiny">发表动态 🚀</button>
               </div>
             </div>
@@ -319,7 +320,7 @@
               <div class="gauge-track">
                 <div id="insight-progress-fill" class="gauge-fill"></div>
               </div>
-              <small style="color: #64748b; font-size: 11px; margin-top: 6px; display: block;">
+              <small style="color: #64748b; font-size: 12px; margin-top: 6px; display: block;">
                 模型正在实时根据停留视线、点赞与划走反馈自适应调整
               </small>
             </div>
@@ -492,7 +493,7 @@
       </div>
       <div class="drawer-footer">
         <button id="btn-reset-progress" class="btn-secondary">⚠️ 重置所有进度与彩蛋</button>
-        <span style="font-size: 11px; color: #64748b;">数据自动保存在本地 localStorage</span>
+        <span style="font-size: 12px; color: #64748b;">数据自动保存在本地 localStorage</span>
       </div>
     </aside>
 
@@ -565,6 +566,6 @@
   </div>
 
   <!-- 引入主逻辑打包脚本（兼容 file:// 本地直接双击免服务器打开与线上托管） -->
-  <script defer src="js/app.bundle.js"></script>
+  <script defer src="js/app.bundle.js?v=2"></script>
 </body>
 </html>

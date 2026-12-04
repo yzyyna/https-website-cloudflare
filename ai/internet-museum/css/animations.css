@@ -138,7 +138,7 @@
   position: fixed;
   background: #38bdf8;
   color: #020617;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: bold;
   padding: 3px 8px;
   border-radius: 4px;
@@ -204,5 +204,9 @@
   .space-meteor-shower,
   .floating-heart-particle {
     display: none !important;
+  }
+  /* 展厅横移的平滑滚动同样属于动效：系统要求减少动态效果时改为瞬时到位 */
+  .gallery {
+    scroll-behavior: auto;
   }
 }
