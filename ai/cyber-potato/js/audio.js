@@ -13,6 +13,8 @@ window.PotatoAudio = (function () {
   } catch (e) {}
 
   function getContext() {
+    // 页面隐藏期间不排程：currentTime 冻结时排进去的音符会在恢复后一次性爆出来
+    if (typeof document !== 'undefined' && document.hidden) return null;
     if (!audioCtx) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
@@ -22,11 +24,25 @@ window.PotatoAudio = (function () {
         masterGain.connect(audioCtx.destination);
       }
     }
-    if (audioCtx && audioCtx.state === 'suspended') {
+    // iOS 切后台或来电打断后状态可能是 'interrupted'，同样需要恢复
+    if (audioCtx && audioCtx.state !== 'running') {
       const p = audioCtx.resume();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     }
     return audioCtx;
+  }
+
+  // 页面隐藏时挂起、恢复时继续（由 app.js 的 visibilitychange 调度）
+  function suspend() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const p = audioCtx.suspend();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }
+
+  function resume() {
+    if (!audioCtx || audioCtx.state === 'running') return;
+    const p = audioCtx.resume();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
   }
 
   function setMuted(muted) {
@@ -198,6 +214,8 @@ window.PotatoAudio = (function () {
   return {
     isMuted: () => isMuted,
     unlock: () => getContext(), // 在用户手势中调用以创建/恢复 AudioContext
+    suspend,
+    resume,
     setMuted,
     toggleMute,
     playTypewriter,

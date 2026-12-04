@@ -158,3 +158,33 @@
     transform: scale(1.06, 0.94) translateY(1px);
   }
 }
+
+/* 页面隐藏时（app.js 挂 body.is-page-hidden）暂停全部 CSS 动画，避免后台空转与恢复后跳变 */
+body.is-page-hidden *,
+body.is-page-hidden *::before,
+body.is-page-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* 系统开启「减少动态效果」时：关闭非必要动画与过渡，仅保留状态类带来的静态外观 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* 蒸汽与 Zzz 靠动画中段才可见，缩时长后会整段消失，改为静态呈现 */
+  .steam-cloud,
+  .zzz-bubble {
+    animation: none !important;
+  }
+  .steam-cloud {
+    opacity: 0.6;
+  }
+  .zzz-bubble {
+    opacity: 1;
+    transform: translate(6px, -10px);
+  }
+}

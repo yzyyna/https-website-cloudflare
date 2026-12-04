@@ -71,7 +71,7 @@ s.counters.bookCount = 0;
 assert(!s.accessories.unlocked['glasses'], '初始眼镜未解锁');
 // 连续读书 3 次
 s.counters.bookCount = 3;
-let unlocks = window.PotatoAccessories.evaluateUnlocks(s);
+window.PotatoAccessories.evaluateUnlocks(s);
 assert(s.accessories.unlocked['glasses'], '读书 3 次后眼镜应自动解锁');
 assert(s.accessories.active['glasses'], '解锁后眼镜应默认佩戴');
 console.log('   ✅ 老学究黑框眼镜解锁成功');

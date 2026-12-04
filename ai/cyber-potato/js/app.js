@@ -43,7 +43,7 @@
   // 戳一戳连击记录
   let pokeTimestamps = [];
   let rageTimeout = null;
-  // 时钟定时器句柄（pagehide 时清理；visibilitychange 隐藏时不清，游戏需后台跑）
+  // 时钟定时器句柄（纯显示用；页面隐藏与 pagehide 时清理，恢复时重启）
   let clockTimer = null;
 
   // 动画定时器句柄（重复触发时先清理，避免旧定时器提前移除新动画类）
@@ -90,13 +90,14 @@
     window.PotatoState.addChangeListener(onStateChanged);
 
     // 页面首次手势无感激活 Web Audio
+    // 触屏上 pointerdown 不算用户激活（iOS Safari / Chrome 只认 touchend、pointerup、click），
+    // 故一并监听，保证 resume() 一定落在一记有效手势内
     const unlockAudio = () => {
       if (window.PotatoAudio) window.PotatoAudio.unlock();
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
     };
-    window.addEventListener('pointerdown', unlockAudio, { once: true });
-    window.addEventListener('keydown', unlockAudio, { once: true });
+    ['pointerdown', 'touchend', 'click', 'keydown'].forEach((type) => {
+      window.addEventListener(type, unlockAudio, { once: true, passive: true });
+    });
 
     // 首次渲染
     updateUI(state);
@@ -747,7 +748,24 @@
     clockTimer = setInterval(tick, 1000);
   }
 
-  // 游戏需后台跑：visibilitychange 隐藏时不清定时器；pagehide 时清理防泄漏
+  // 页面隐藏：停掉纯显示用的时钟、暂停 CSS 动画、挂起音频；
+  // 数值心跳（PotatoState.startTick）保持运行——它按墙钟 dt 推进，停掉会改变既有衰减语义
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (clockTimer) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+      document.body.classList.add('is-page-hidden');
+      if (window.PotatoAudio) window.PotatoAudio.suspend();
+    } else {
+      document.body.classList.remove('is-page-hidden');
+      if (window.PotatoAudio) window.PotatoAudio.resume();
+      startClock();
+    }
+  });
+
+  // pagehide 时清理定时器防泄漏
   window.addEventListener('pagehide', () => {
     if (clockTimer) {
       clearInterval(clockTimer);
@@ -762,6 +780,7 @@
   // 否则页面看起来活着但数值永远不动，玩家感知为“坏了”
   window.addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
+    document.body.classList.remove('is-page-hidden');
     if (window.PotatoState) {
       if (typeof window.PotatoState.load === 'function') window.PotatoState.load();
       if (typeof window.PotatoState.startTick === 'function') window.PotatoState.startTick();
