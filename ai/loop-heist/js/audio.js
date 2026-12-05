@@ -16,10 +16,21 @@
     return ctx;
   }
 
+  /* resume() 在部分实现里返回 Promise，未在用户手势内解锁时会 reject：静默吞掉，不打断游戏 */
+  function safeResume(c) {
+    try {
+      if (!c || c.state !== 'suspended') return;
+      var p = c.resume();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {
+      /* 音频不可用时静默降级 */
+    }
+  }
+
   function tone(freq, endFreq, duration, type, volume, delay) {
     var c = getCtx();
     if (!c || muted) return;
-    if (c.state === 'suspended') c.resume();
+    safeResume(c);
     var t0 = c.currentTime + (delay || 0);
     var osc = c.createOscillator();
     var gain = c.createGain();
@@ -35,7 +46,24 @@
   }
 
   window.LH_AUDIO = {
-    unlock: function () { getCtx(); },
+    /* 必须在用户手势内调用：创建 AudioContext 并立即恢复，规避 iOS 自动播放限制 */
+    unlock: function () {
+      safeResume(getCtx());
+    },
+    /* 页面隐藏时挂起音频，恢复时尝试续上（无手势时失败也不影响 gameplay） */
+    suspend: function () {
+      try {
+        if (ctx && ctx.state === 'running') {
+          var p = ctx.suspend();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+      } catch (e) {
+        /* 静默降级 */
+      }
+    },
+    resume: function () {
+      safeResume(ctx);
+    },
     setMuted: function (v) { muted = !!v; },
     isMuted: function () { return muted; },
     step: function () { tone(520, 480, 0.05, 'triangle', 0.05); },

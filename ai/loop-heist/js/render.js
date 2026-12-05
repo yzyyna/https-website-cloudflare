@@ -13,15 +13,33 @@
   var ox = 0;
   var oy = 0;
   var reduceMotion = false;
+  var motionQuery = null;
+
+  /* 跟随系统「减少动态效果」偏好实时切换：attach 时读一次，之后变化即更新 */
+  function watchMotionPreference() {
+    if (!window.matchMedia) return;
+    try {
+      motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    } catch (e) {
+      motionQuery = null;
+      return;
+    }
+    reduceMotion = !!motionQuery.matches;
+    if (typeof motionQuery.addEventListener === 'function') {
+      motionQuery.addEventListener('change', function () {
+        reduceMotion = !!motionQuery.matches;
+      });
+    } else if (typeof motionQuery.addListener === 'function') {
+      motionQuery.addListener(function () {
+        reduceMotion = !!motionQuery.matches;
+      });
+    }
+  }
 
   function attach(el) {
     canvas = el;
     c = el.getContext('2d');
-    try {
-      reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      reduceMotion = false;
-    }
+    watchMotionPreference();
     observeStage();
   }
 
@@ -44,12 +62,19 @@
      用 ResizeObserver 观察 .stage 保证画布与地图始终贴合容器 */
   var _ro = null;
   var _lastFitWorld = null;
+  var _roPending = false;
   function observeStage() {
     if (_ro || typeof ResizeObserver === 'undefined') return;
     var stage = canvas.parentElement;
     if (!stage) return;
     _ro = new ResizeObserver(function () {
-      if (_lastFitWorld) fit(_lastFitWorld);
+      /* 拖动窗口时 RO 会连续触发：合并到下一帧只重排一次，避免反复重置画布尺寸 */
+      if (!_lastFitWorld || _roPending) return;
+      _roPending = true;
+      requestAnimationFrame(function () {
+        _roPending = false;
+        if (_lastFitWorld) fit(_lastFitWorld);
+      });
     });
     _ro.observe(stage);
   }
@@ -164,7 +189,7 @@
     );
   }
 
-  function drawBody(bp, isPlayer, now) {
+  function drawBody(bp, isPlayer) {
     var t = tile;
     var px = bp.x * t + t * 0.15;
     var py = bp.y * t + t * 0.15;
@@ -213,7 +238,7 @@
     });
     world.bodies.forEach(function (b, i) {
       var from = anim && anim.from.bodies[i];
-      drawBody(lerpPos(b, from, k), b.isPlayer, now);
+      drawBody(lerpPos(b, from, k), b.isPlayer);
     });
     c.restore();
   }

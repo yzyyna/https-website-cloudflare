@@ -25,9 +25,12 @@
     ghosts: [],
     world: null,
     anim: null,
-    alarmTimer: 0,
+    /* 警报锁定用时间戳驱动：页面隐藏时暂停计时，恢复后顺延，避免后台被节流后回来就瞬间结算 */
+    alarmUntil: 0,
+    alarmHiddenAt: 0,
     shakeUntil: 0,
-    msgTimer: 0
+    msgTimer: 0,
+    resizeTimer: 0
   };
 
   function $(id) { return document.getElementById(id); }
@@ -66,10 +69,34 @@
     return LEVELS[state.level].maxGhosts || MAX_GHOSTS_DEFAULT;
   }
 
-  /* 警报期间玩家仍可重来/选关：必须同时清掉待触发的轮回，否则定时器句柄残留会让 act() 永久早退。 */
+  /* 警报期间玩家仍可重来/选关：必须清掉待触发的结算，否则 act() 会一直早退。 */
   function clearAlarm() {
-    clearTimeout(state.alarmTimer);
-    state.alarmTimer = 0;
+    state.alarmUntil = 0;
+    state.alarmHiddenAt = 0;
+  }
+
+  /* 警报锁定剩余毫秒：页面隐藏期间不计入，回来时按隐藏时长顺延 */
+  function alarmLeft() {
+    if (!state.alarmUntil) return 0;
+    var end = state.alarmUntil;
+    if (state.alarmHiddenAt) end += performance.now() - state.alarmHiddenAt;
+    return Math.max(0, end - performance.now());
+  }
+
+  function fireAlarm() {
+    state.alarmUntil = 0;
+    state.alarmHiddenAt = 0;
+    if (state.ghosts.length >= maxGhosts()) return showOver('lose');
+    loopAttempt();
+  }
+
+  /* 触觉反馈：iOS Safari 不支持、桌面或隐私模式可能拒绝，静默降级 */
+  function haptic(ms) {
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+    } catch (e) {
+      /* 静默降级 */
+    }
   }
 
   function snapshot(w) {
@@ -187,6 +214,7 @@
     }
     state.ghosts.push(w.history.slice());
     AUDIO.loop();
+    haptic(15);
     newAttempt();
   }
 
@@ -202,7 +230,7 @@
 
   function act(action) {
     var w = state.world;
-    if (!w || w.status !== 'play' || state.alarmTimer) return;
+    if (!w || w.status !== 'play' || alarmLeft() > 0) return;
     if (action === 'LOOP') return loopAttempt();
 
     var before = snapshot(w);
@@ -220,17 +248,16 @@
     var caught = state.world.caughtBy;
     message(caught && caught.body > 0 ? '幽灵被守卫发现，本轮提前结束' : '被守卫发现，本轮结束');
     AUDIO.alarm();
+    haptic(60);
     state.shakeUntil = performance.now() + ALARM_MS;
     updateHud();
-    state.alarmTimer = setTimeout(function () {
-      state.alarmTimer = 0;
-      if (state.ghosts.length >= maxGhosts()) return showOver('lose');
-      loopAttempt();
-    }, ALARM_MS);
+    /* 锁定 1 秒由主循环按时间戳结算：页面隐藏时不会被后台定时器提前触发 */
+    state.alarmUntil = performance.now() + ALARM_MS;
   }
 
   function onWin() {
     AUDIO.win();
+    haptic([30, 60, 30]);
     var loops = state.ghosts.length;
     var prev = state.progress.best[state.level];
     if (prev === undefined || loops < prev) state.progress.best[state.level] = loops;
@@ -301,14 +328,38 @@
     onControl($('btnRetry'), function () { startLevel(state.level); });
     onControl($('btnOverMenu'), function () { showScreen('menu'); });
 
-    window.addEventListener('resize', function () {
+    window.addEventListener('resize', scheduleFit);
+    window.addEventListener('orientationchange', scheduleFit);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
+
+  /* 页面隐藏：挂起音频并暂停警报计时；恢复时顺延时间戳再继续 */
+  function onVisibilityChange() {
+    if (document.hidden) {
+      if (state.alarmUntil) state.alarmHiddenAt = performance.now();
+      AUDIO.suspend();
+    } else {
+      if (state.alarmHiddenAt) {
+        state.alarmUntil += performance.now() - state.alarmHiddenAt;
+        state.alarmHiddenAt = 0;
+      }
+      AUDIO.resume();
+    }
+  }
+
+  /* 窗口尺寸与横竖屏变化：节流 120ms 后再重排画布，避免拖动时反复重置画布尺寸 */
+  function scheduleFit() {
+    clearTimeout(state.resizeTimer);
+    state.resizeTimer = setTimeout(function () {
+      state.resizeTimer = 0;
       if (state.screen === 'game' && state.world) RENDER.fit(state.world);
-    });
+    }, 120);
   }
 
   function frame(now) {
     requestAnimationFrame(frame);
     if (state.screen !== 'game' || !state.world) return;
+    if (state.alarmUntil && alarmLeft() <= 0) fireAlarm();
     var anim = state.anim;
     if (anim && now - anim.t0 >= 200) state.anim = null;
     RENDER.draw(state.world, state.anim, now, now < state.shakeUntil);
@@ -321,6 +372,16 @@
     showScreen('menu');
     requestAnimationFrame(frame);
   }
+
+  /* 只读调试句柄：供自动化复测观察局内状态，不含任何敏感信息 */
+  window.__app = {
+    get screen() { return state.screen; },
+    get level() { return state.level; },
+    get status() { return state.world ? state.world.status : 'menu'; },
+    get tick() { return state.world ? state.world.tick : 0; },
+    get ghosts() { return state.ghosts.length; },
+    get loot() { return state.world ? state.world.lootCount + '/' + state.world.lootTotal : '0/0'; }
+  };
 
   init();
 })();

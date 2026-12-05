@@ -15,6 +15,9 @@ html, body {
 .screen {
   position: fixed;
   inset: 0;
+  /* 动态视口高度：iOS 地址栏收起/展开时布局随之调整；不支持 dvh 的浏览器回退 100vh */
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding:
@@ -49,6 +52,7 @@ html, body {
   align-items: flex-start;
   gap: 6px;
   min-height: 56px;
+  touch-action: manipulation;
   padding: 14px 16px;
   border: 1px solid #22304f;
   border-radius: 12px;
@@ -107,7 +111,7 @@ html, body {
 
 .hud-hint-row[data-collapsed="true"] .hud-hint { display: none; }
 
-.hint-toggle { flex: none; min-width: 52px; min-height: 34px; padding: 0 12px; font-size: 13px; }
+.hint-toggle { flex: none; min-width: 52px; min-height: 44px; padding: 0 12px; font-size: 13px; }
 
 .hud-btn:focus-visible,
 .action-btn:focus-visible,
@@ -119,6 +123,8 @@ html, body {
 .hud-btn,
 .action-btn {
   min-height: 44px;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
   padding: 0 16px;
   border: 1px solid #2a3a5e;
   border-radius: 10px;
@@ -145,9 +151,14 @@ html, body {
   border-radius: 14px;
   background: #0b1020;
   overflow: hidden;
+  /* 画布只做展示：禁双击缩放、长按呼出菜单与文本误选，触摸不劫持页面滚动 */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-#gameCanvas { display: block; }
+#gameCanvas { display: block; touch-action: manipulation; }
 
 .toast {
   position: absolute;
@@ -176,6 +187,7 @@ html, body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .dpad {
@@ -183,12 +195,14 @@ html, body {
   grid-template-columns: repeat(3, 56px);
   grid-template-rows: repeat(3, 56px);
   gap: 6px;
+  touch-action: none;
 }
 
 .pad-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
   border: 1px solid #2a3a5e;
   border-radius: 12px;
   background: #14203a;
@@ -204,6 +218,7 @@ html, body {
   flex-direction: column;
   gap: 8px;
   min-width: 120px;
+  touch-action: none;
 }
 
 /* 结算弹层 */
@@ -261,17 +276,74 @@ html, body {
   .hint-toggle { min-height: 44px; padding: 0 8px; }
 }
 
-/* 最矮横屏（如 iPhone SE 横屏 320px 高）：进一步压缩，保证最下一排方向键可达 */
+/* 窄屏竖屏（≤480px）：HUD 与操作区收一档，360/390 宽下不挤不溢出 */
+@media (max-width: 480px) {
+  .hud { gap: 4px; }
+  .hud-title { gap: 8px; }
+  .hud-level { font-size: 16px; }
+  .hud-stats { gap: 10px; font-size: 12px; }
+  .hud-hint { font-size: 12px; }
+  .dpad {
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(3, 54px);
+    gap: 5px;
+  }
+  .action-col { min-width: 112px; }
+}
+
+/* 极窄屏（≤360px）：方向键与动作列再收一档，320 宽竖屏也不横向溢出 */
+@media (max-width: 360px) {
+  .dpad {
+    grid-template-columns: repeat(3, 50px);
+    grid-template-rows: repeat(3, 50px);
+    gap: 5px;
+  }
+  .action-col { min-width: 100px; gap: 6px; }
+  .action-btn { padding: 0 10px; font-size: 13px; }
+}
+
+/* 横屏手机：操作区左右分列，中间整列留给画布。
+   原布局把方向键与动作列并排放在画布下方，短视口下画布被压成一条细带（地图仅 ~19px/格）。 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #game {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+  .hud { grid-column: 1 / -1; grid-row: 1; }
+  .stage { grid-column: 2; grid-row: 2; min-height: 0; }
+  .controls { display: contents; }
+  .dpad { grid-column: 1; grid-row: 2; align-self: end; }
+  .action-col { grid-column: 3; grid-row: 2; align-self: end; }
+}
+
+/* 动效降级：系统开启「减少动态效果」时关掉过渡与悬停位移（Canvas 插值与抖动在 render.js 内判断） */
+@media (prefers-reduced-motion: reduce) {
+  .level-btn { transition: none; }
+  .level-btn:hover:not(:disabled) { transform: none; }
+}
+
+/* 最矮横屏（如 iPhone SE 横屏 320px 高）：进一步压缩；方向键维持 44px 触控下限不降级，
+   操作区整体会略增高，极矮视口下可能需要滚动才能点到最下一排 */
 @media (max-height: 360px) {
   #game { overflow-y: auto; }
   .stage { min-height: 0; flex: 1 1 auto; }
   .dpad {
-    grid-template-columns: repeat(3, 40px);
-    grid-template-rows: repeat(3, 40px);
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
     gap: 3px;
   }
   .pad-btn { font-size: 15px; }
   .action-col { min-width: 84px; gap: 4px; }
   .hud { gap: 2px; }
-  .screen { padding: 8px; }
+  /* 极矮视口仍然保留刘海/底部安全区留白 */
+  .screen {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
 }
