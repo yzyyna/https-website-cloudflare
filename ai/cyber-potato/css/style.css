@@ -28,6 +28,13 @@ body {
   touch-action: manipulation;
 }
 
+/* 正文散文（辞职信等）恢复可选：全页禁选仅用于控件区防误触 */
+.modal-content,
+.modal-content * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* 顶部导航与项目标语 */
 .header-banner {
   text-align: center;
@@ -689,7 +696,19 @@ body {
 }
 .modal-close-btn:hover { color: #fff; }
 
-/* 响应式调整 */
+/* 平板竖屏与中等宽度（≤768px）：外圈留白收紧，安全区四边继续生效 */
+/* 注意：下面的 ≤480px 块必须排在本块之后，才能覆盖这里更宽松的留白 */
+@media (max-width: 768px) {
+  body {
+    padding: 16px;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .header-banner {
+    margin-bottom: 12px;
+  }
+}
+
+/* 响应式调整（≤480px：手机竖屏，留白最紧） */
 @media (max-width: 480px) {
   body {
     padding: 10px 8px;
@@ -769,17 +788,6 @@ body {
   }
 }
 
-/* 平板竖屏与中等宽度（≤768px）：外圈留白收紧，安全区四边继续生效 */
-@media (max-width: 768px) {
-  body {
-    padding: 16px;
-    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  }
-  .header-banner {
-    margin-bottom: 12px;
-  }
-}
-
 /* 超小屏（≤360px）：状态条、按钮组与底栏不再互相挤压 */
 @media (max-width: 360px) {
   .pet-name-wrap {
@@ -800,8 +808,8 @@ body {
   }
 }
 
-/* 横屏矮视口（手机横放）：压缩土豆舞台，减少滚动长度 */
-@media (max-height: 480px) {
+/* 横屏矮视口（手机横放）：压缩土豆舞台，减少滚动长度；同时限定窄宽度，避免误伤桌面窄高窗口 */
+@media (max-height: 480px) and (max-width: 768px) {
   .potato-stage {
     width: 190px;
     height: 170px;

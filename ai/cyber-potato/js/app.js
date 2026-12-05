@@ -92,10 +92,13 @@
     // 页面首次手势无感激活 Web Audio
     // 触屏上 pointerdown 不算用户激活（iOS Safari / Chrome 只认 touchend、pointerup、click），
     // 故一并监听，保证 resume() 一定落在一记有效手势内
+    const unlockTypes = ['pointerdown', 'touchend', 'click', 'keydown'];
     const unlockAudio = () => {
+      // once 只摘掉触发的那一条，其余三类会残留成常驻监听；这里显式摘干净
+      unlockTypes.forEach((type) => window.removeEventListener(type, unlockAudio));
       if (window.PotatoAudio) window.PotatoAudio.unlock();
     };
-    ['pointerdown', 'touchend', 'click', 'keydown'].forEach((type) => {
+    unlockTypes.forEach((type) => {
       window.addEventListener(type, unlockAudio, { once: true, passive: true });
     });
 
@@ -490,9 +493,7 @@
     const state = window.PotatoState.getState();
     const newlyUnlocked = window.PotatoAccessories.evaluateUnlocks(state);
     if (newlyUnlocked.length > 0) {
-      newlyUnlocked.forEach((acc) => {
-        console.log(`[解锁新配件] ${acc.name}`);
-      });
+      // 解锁提示由统一的状态播报流程呈现，控制台不打印
       window.PotatoAccessories.applyToDOM(state);
       window.PotatoAccessories.renderWardrobe(state);
     }
