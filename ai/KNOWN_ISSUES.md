@@ -41,6 +41,8 @@
 - stellar-fusion：三个版本的 DOM 与控制台已验证，但重构后的视觉效果未做截图对比；HUD 左下 `NETWORK/NODES` 由静态占位改为实时遥测（告警时显示 DEGRADED，NODES 显示城市+空间站+卫星总数），视觉效果待确认。
 - cyber-potato / internet-museum / iot-hub / block-game：2026-12-04 的移动端适配（安全区留白、44px 触控目标、快捷栏避让摇杆、≤600px 顶栏收起等）仅通过静态校验与无头测试，未在真机与多视口浏览器实测。
 - 2026-12-05 移动端深度优化轮：已在真实 Chromium（Playwright 真触控模拟：`isMobile + hasTouch`、iOS UA、DPR 2）按 390×844 / 360×640 / 844×390 / 768×1024 / 1280×800 五档视口复测，自动化指标（<44px 触控目标、<12px 文本、<16px 输入框、横向溢出与右缘裁切）由 764 项降为 0；但这仍是**桌面浏览器模拟触屏**，刘海安全区、震动反馈与真实手势手感未在真机（iOS Safari / Android Chrome）验证。
+- tank-battle：BOSS 血条与 toast 的纵向偏移量（HUD 下 `+68px`、≤480px `+98px`）是硬编码估值，2026-12-05 轮把 HUD 首行撑高（标签 12px、按钮 44px）后未重新目检，首行超高时血条可能叠压 HUD，需真机/浏览器目检。
+- 门户深色模式：`--accent-blue` 未随深色主题重定义，`.btn-launch` 两种模式同为品牌蓝，且深色 hover 反而比常态更暗——是否有意保留待确认。
 
 ## 6. 回归测试已接入提交门禁（2026-11-23）
 
@@ -48,7 +50,7 @@
 
 - `learn-lang/test.js`：课程解锁链、闪卡会话归属、奖励与「已发奖」标记的落库顺序、首次加载不压历史记录、点赞就地更新。
 - `internet-museum/test.js`：导航滚动状态机（程序滚动态的解除与超时兜底、同厅回弹、键盘守卫、宽度变化重对齐）、论坛楼层顺序与楼号、BBCode 解析。只读源码，不校验 bundle（新鲜度由 `build.js --check` 负责）。
-- `cell-defense/test.js`：除核心机制外，2026-12-05 新增多点触控按 `pointerId` 隔离主指针与主循环挂起/恢复的断言（直接加载真实 `js/game.js`，已做变异测试确认断言会失败）。
+- `cell-defense/test.js`：除核心机制外，2026-12-05 新增多点触控按 `pointerId` 隔离主指针、主循环挂起/恢复、主指针死锁自愈（up/cancel 双丢失后 4s 无活动即放新指针接管并复位残留）的断言（直接加载真实 `js/game.js`，已做变异测试确认断言会失败）。覆盖范围是 `claimPointer` 等原型方法的决策逻辑；`onPointerDown` 到 `claimPointer` 的事件接线本身无用例。
 
 这两个是无头验证：用最小 DOM 桩 + 假时钟把源码当普通脚本执行。给它们加用例时，先把对应逻辑改坏、确认新用例会失败，再提交——此前出现过「断言恒真、规则被删掉测试照样全过」的情况。
 
@@ -58,7 +60,7 @@
 - **internet-museum 导航**：程序滚动态（`isProgrammaticScroll`）期间 scroll 监听器不工作，所以它必须能在被手势打断时解除。新增任何会改变 `.gallery` 滚动位置的手势处理，都要调用 `releaseProgrammaticScroll()`；超时仍未抵达时以实际位置重新检测。`.gallery` 的 CSS 设了 `scroll-behavior: smooth`，`behavior: 'auto'` 实际仍是动画。
 - **internet-museum 论坛楼层**：存档回帖的展示楼号按存档顺序派生（6 楼起），不采信存档里的 `floor`，也不回写；「查看更多」展开的历史楼层插在 3 楼之后、回帖之前。
 - **loop-heist 视线**：关闭的门/闸门本身可见，但遮挡其后。幽灵若在门关上的那一回合走向门格会被挡住，之后与原录像错位（见 `js/sim.js` 头注）。`test.js` 里 BFS 求解器的去重键必须是完整世界状态，否则「某关无解」的断言不可信。
-- **本地资源缓存版本号**：每个页面的本地 `<script>` / `<link rel="stylesheet">` 统一带 `?v=N`（一页一号）。线上部署在 Cloudflare，JS/CSS 会被缓存而 HTML 不会，改动该页任一资源就要把整页版本号 +1，否则新旧资源混用。当前：block-game `?v=11`（15 脚本 + 样式表）、cyber-potato `?v=2`（5 脚本 + 3 样式表）、internet-museum `?v=3`（bundle + 4 样式表）、learn-lang `?v=2`、loop-heist `?v=2`、cell-defense `?v=2`；tank-battle / iot-hub / 门户页 / stellar-fusion 为单文件或内联资源，无外链引用，不适用。
+- **本地资源缓存版本号**：每个页面的本地 `<script>` / `<link rel="stylesheet">` 统一带 `?v=N`（一页一号）。线上部署在 Cloudflare，JS/CSS 会被缓存而 HTML 不会，改动该页任一资源就要把整页版本号 +1，否则新旧资源混用。当前：block-game `?v=11`（15 脚本 + 样式表）、cyber-potato `?v=2`（5 脚本 + 3 样式表）、internet-museum `?v=3`（bundle + 4 样式表）、learn-lang `?v=2`、loop-heist `?v=2`、cell-defense `?v=3`（6 脚本 + 样式表）；tank-battle / iot-hub / 门户页 / stellar-fusion 为单文件或内联资源，无外链引用，不适用。
 - **cyber-potato 断点顺序**：`@media (max-width:768px)` 必须排在 `@media (max-width:480px)` **之前**——同特异度下后者胜出，顺序颠倒会让手机端最紧的留白整条失效（2026-12-05 审查发现并修正）。
 - **cyber-potato 音频解锁**：pointerdown/touchend/click/keydown 四类手势监听必须一次性全部摘除（`once` 只摘触发的那一条），否则残留 3 条常驻监听，每次交互都多跑一次 `resume()`。
 - **iot-hub 移动端顶栏与侧栏**：≤640px 顶栏**不吸顶**（否则会遮住列表视口近 1/4），因此「分组」按钮改为固定悬浮（z-index 低于侧栏 35，侧栏展开时被覆盖）。
@@ -69,8 +71,8 @@
 - **loop-heist 横屏布局**：`orientation:landscape and max-height:560px` 下 `.controls` 用 `display:contents` 打散为 `#game` 的 grid item，画布才能拿到整行高度（原先被方向键压到 19px/格，几乎不可玩）。
 - **tank-battle 主循环**：`startLoop()` 必须幂等（重复调用先 `cancelAnimationFrame`），否则会并存两个 rAF，`pauseLoop()` 只能取消其中一个；`visibilitychange`/`blur` 挂起，恢复时重置 `_lastFrameTime` 避免 dt 突变。
 - **tank-battle 窄屏 HUD**：≤480px 顶栏拆两行（左卡一行、按钮组一行），BOSS 血条与提示条偏移改为 `calc(env(safe-area-inset-top) + Npx)` 跟随实际高度。
-- **cell-defense 顶栏与触控**：≤680px 控制按钮组独占第二行（`flex:1 1 100%`）——此前 `nowrap` 导致 `#btn-pause` 右缘超出视口被裁切；触屏用 `pointerId` 隔离主指针（`Game.isActivePointer()`），第二根手指不再打断拖拽或重复落子。
-- **stellar-fusion WebGL 上下文恢复**：`webglcontextlost` 必须 `preventDefault()` 并显示非阻塞提示条（禁 `alert`），`webglcontextrestored` 里按「重编译 program → 重建 VBO/VAO 几何体 → 重建 FBO」顺序恢复（`Renderer.compilePrograms()` / `ParticleSystem.rebuildGeo(gl)` / `Scene.rebuildGeo(gl)` 构造期与恢复期共用），失败才降级到提示页。三壳样式必须保持一致（用规范化 CSS 比对验证），规则与断点不得各壳分叉——2026-12-05 已修此前 `musespark` 壳 520px 断点错位导致抽屉打开后浮动按钮仍可点的问题。
+- **cell-defense 顶栏与触控**：≤680px 控制按钮组独占第二行（`flex:1 1 100%`）——此前 `nowrap` 导致 `#btn-pause` 右缘超出视口被裁切；触屏用 `pointerId` 隔离主指针（`Game.isActivePointer()`），第二根手指不再打断拖拽或重复落子。主指针锁由 `Game.claimPointer()` 管理：个别 WebView 被系统手势接管时不派发 up/cancel，锁会粘死——原指针 4s 无任何事件即视为死锁，`releaseStalePointer()` 静默复位残留（归位不触发融合/移除）后放新指针接管。
+- **stellar-fusion WebGL 上下文恢复**：`webglcontextlost` 必须 `preventDefault()` 并显示非阻塞提示条（禁 `alert`），`webglcontextrestored` 里按「重查 `EXT_color_buffer_float`（扩展状态随上下文重置，不重查会静默降画质）→ 重编译 program → 重建 VBO/VAO 几何体 → 重建 FBO」顺序恢复（`Renderer.compilePrograms()` / `ParticleSystem.rebuildGeo(gl)` / `Scene.rebuildGeo(gl)` 构造期与恢复期共用），失败才降级到提示页。三壳样式必须保持一致（用规范化 CSS 比对验证），规则与断点不得各壳分叉——2026-12-05 已修此前 `musespark` 壳 520px 断点错位导致抽屉打开后浮动按钮仍可点的问题。
 - **门户页深色模式**：`index.html` 的 `@media (prefers-color-scheme: dark)` 与 `<meta theme-color>` 的深色值配套（此前只声明了 theme-color 却无深色实现）。
 - **internet-museum 层叠遮罩**：Esc 只关 DOM 顺序最上层的可见遮罩（`isTopmostOverlay`，`eggs.js`）。新增遮罩须用 `.museum-modal-backdrop` 或 `.archaeology-drawer` 类名，否则不参与分层判定。
 - **internet-museum 1998 拨号**：拨号进行中按钮是「取消拨号 ✕」入口；拨号音节点与进度定时器登记在 `audioManager.dialupNodes / dialupTimers`，取消走 `stopDialup()`，调用方负责界面复位。
