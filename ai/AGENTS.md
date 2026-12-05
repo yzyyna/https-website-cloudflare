@@ -30,6 +30,7 @@
 - 根目录：门户 `index.html`、`README.md`、本文件、`LICENSE`（Apache 2.0）、`KNOWN_ISSUES.md`、`scripts/`（`check.sh` 提交前校验、`sync-mirror.sh` 同步；两者不同步镜像）。
 - **双击运行是首要验证路径**，由此三条硬约束：① 禁止浏览器直接加载 ES Module（`file://` 被 CORS 拦截），需模块化必须提供打包脚本产出普通 `<script>`（参考 `internet-museum/build.js`）；② 禁止 `fetch`/XHR 读取本地文件；③ 禁止任何外部网络请求。
 - **提交前校验**：`scripts/check.sh`——只查本次改动的 `.js`/`.html` 语法 + `internet-museum`/`stellar-fusion` 的 `build.js --check` 产物新鲜度 + 涉及项目的单元测试（如 `cyber-potato/test.js`），不做全项目扫描（禁全量 ESLint/tsc）。
+- **缓存版本号**：每个页面的本地 `<script>` / `<link rel="stylesheet">` 引用统一带 `?v=N`（一页一号）；改动该页任一资源就把整页版本号 +1。线上 JS/CSS 会被缓存而 HTML 不会，漏改就会出现新旧资源混用。
 - 本地静态服务（可选）：根目录 `python3 -m http.server 8080`，访问 `http://localhost:8080/<子目录>/`。
 - 浏览器基线：Chrome/Edge/Safari/Firefox 现代版；移动端兼顾 iOS Safari 与 Android Chrome。
 
@@ -44,7 +45,7 @@
 | `learn-lang` | 多语种学习平台 | 3D 翻转闪卡 + 本地纯 SVG 动态头像 + 活跃度图表 | `index.html` + `js/app.js` + `css/style.css`；hash 路由六视图 SPA |
 | `stellar-fusion` | 3D 星际能源监控中心 | WebGL2 + 多模型（Gemini/GLM/MuseSpark）归并对照 | 共享内核 `src/core.js` + 页面壳 `src/shells/`，`build.js` 生成三份单文件（生成物勿手改）；聚合页 iframe 切换预览 |
 | `tank-battle` | 3D 坦克大战进化版 | WebGL 1.0 + 多视角 + 5 大关卡/泰坦 BOSS + 合成音效 | 单文件 `index.html`（约 3.7k 行，10 个编号逻辑区） |
-| `cell-defense` | 细胞防线：微观免疫战 | Canvas 2D + 阿米巴软体物理 + 吞噬消化 + 基因融合 + 血液微流控 | 5 个普通 `<script>` 按依赖序加载（全局解耦）；双击即玩 |
+| `cell-defense` | 细胞防线：微观免疫战 | Canvas 2D + 阿米巴软体物理 + 吞噬消化 + 基因融合 + 血液微流控 | 6 个普通 `<script>` 按依赖序加载（全局解耦）；双击即玩 |
 | `loop-heist` | 时光回放小偷 | 回合制潜行 + 循环录像幽灵 + Canvas 2D + 合成音效 | `js/levels.js`→`sim.js`→`audio.js`→`render.js`→`main.js`；`node loop-heist/test.js` 内核单测 |
 | `pelican-bicycle` | 鹈鹕踩单车六模型对标 | 同题 Prompt + 六版独立单文件 + 盲评聚合 | **已定版冻结（2026-11）**：目录内任何文件（含聚合页与 README）一律不再修改；六个 `<模型>/index.html` 以首轮产出（含同模型修复轮）为最终对标样本，保留原样；后续迭代一律另起新目录，不得覆盖本目录 |
 
