@@ -80,6 +80,8 @@
     this._touchMode = undefined;
     // 多点触控隔离：记录当前主指针 id，其余手指的事件一律忽略
     this._activePointerId = null;
+    // 主指针最近一次事件时间：判定锁是否已死（up/cancel 双丢失时放新指针接管）
+    this._activePointerAt = 0;
     // 主循环 rAF 句柄（页面隐藏/失焦挂起，恢复时重新拉起）
     this._rafId = null;
     // 画布定位缓存：避免 pointermove 高频路径逐帧强制同步布局
@@ -1209,9 +1211,10 @@
 
     function onPointerDown(e) {
       if (self.isOver) return;
-      // 多点触控隔离：主指针操作期间忽略第二根手指，避免两只手互相打断
-      if (!self.isActivePointer(e.pointerId)) return;
-      self._activePointerId = e.pointerId;
+      // 多点触控隔离：主指针操作期间忽略第二根手指，避免两只手互相打断。
+      // claimPointer 内含死锁自愈：个别 WebView 被系统手势接管时不派发 up/cancel，
+      // 旧锁会粘死导致此后一切输入被拒——原指针超过 4s 无任何事件即视为死亡
+      if (!self.claimPointer(e.pointerId)) return;
       if (window.CellAudio) window.CellAudio.init();
 
       // 交互瞬间强制校正一次布局：视口此时必然已稳定，保证「点哪儿放哪儿」
@@ -1296,6 +1299,8 @@
     function onPointerMove(e) {
       // 仅响应主指针；无主指针（纯鼠标悬停）时仍照常更新指针位置
       if (!self.isActivePointer(e.pointerId)) return;
+      // 刷新主指针活跃时间：死锁自愈判定的计时基准
+      self._activePointerAt = Date.now();
       var pos = getPointerPos(e);
       self.mouse.x = pos.x;
       self.mouse.y = pos.y;
@@ -1460,6 +1465,48 @@
    */
   Game.prototype.isActivePointer = function(pointerId) {
     return this._activePointerId === null || this._activePointerId === pointerId;
+  };
+
+  /**
+   * 认领主指针：无锁或本人则接下；被他人占用时，若原指针已 4s 无任何事件
+   * （up/cancel 双丢失的死锁，典型场景是系统手势吃掉触摸序列且不派发事件），
+   * 先静默复位残留再让新指针接管；4s 内则视为第二根手指，忽略。
+   * 返回 true 表示本次按下有效。
+   */
+  Game.prototype.claimPointer = function(pointerId) {
+    if (this.isActivePointer(pointerId)) {
+      this._activePointerId = pointerId;
+      this._activePointerAt = Date.now();
+      return true;
+    }
+    if (Date.now() - this._activePointerAt < 4000) return false;
+    this.releaseStalePointer();
+    this._activePointerId = pointerId;
+    this._activePointerAt = Date.now();
+    return true;
+  };
+
+  /**
+   * 死锁自愈的残留复位：只静默归位，不触发融合/长按移除——手势已被系统吃掉，
+   * 不是玩家主动松手。复位项与失焦/切后台路径保持一致。
+   */
+  Game.prototype.releaseStalePointer = function() {
+    if (this.longPressTimer) {
+      clearTimeout(this.longPressTimer);
+      this.longPressTimer = null;
+    }
+    this.mouse.down = false;
+    this.dragMoved = false;
+    if (this.draggingCell) {
+      if (this.draggingCell.origX != null) {
+        this.draggingCell.x = this.draggingCell.origX;
+        this.draggingCell.y = this.draggingCell.origY;
+      }
+      this.draggingCell.isDragging = false;
+      this.draggingCell = null;
+    }
+    this.mergeTarget = null;
+    this._activePointerId = null;
   };
 
   /**

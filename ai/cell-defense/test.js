@@ -374,6 +374,9 @@ let cancelCount = 0;
 sandbox.requestAnimationFrame = function() { rafCount++; return ++rafSeq; };
 sandbox.cancelAnimationFrame = function() { cancelCount++; };
 sandbox.addEventListener = function() {};
+// 主指针死锁自愈路径会清长按定时器：透传宿主定时器原语
+sandbox.setTimeout = setTimeout;
+sandbox.clearTimeout = clearTimeout;
 loadScript('js/game.js');
 assert(sandbox.Game, 'game.js 应当导出 Game 只读调试句柄');
 
@@ -408,5 +411,42 @@ assert.strictEqual(loopGame._rafId, null, '挂起后 rAF 句柄必须清空');
 sandbox.Game.prototype.stopLoop.call(loopGame);
 assert.strictEqual(cancelCount, 1, '重复挂起不应重复取消');
 console.log('   ✅ 多点触控隔离与主循环挂起/恢复测试通过');
+
+// 13.3 主指针死锁自愈：up/cancel 双丢失（系统手势接管不派发事件）后，
+//      超时的旧锁必须放新指针接管，且残留拖拽被静默复位（不触发融合/移除）
+//      测试对象用 Object.create(Game.prototype) 构造，保证与真实实例同一原型链
+const P = sandbox.Game.prototype;
+function makeGame(fields) {
+  return Object.assign(Object.create(P), {
+    _activePointerId: null, _activePointerAt: 0,
+    longPressTimer: null, mouse: { down: false }, dragMoved: false,
+    draggingCell: null, mergeTarget: null
+  }, fields);
+}
+const open = makeGame();
+assert.strictEqual(P.claimPointer.call(open, 7), true, '无锁时任何指针都应能认领主指针');
+assert.strictEqual(open._activePointerId, 7, '认领应记录主指针 id');
+const fresh = makeGame({ _activePointerId: 7, _activePointerAt: Date.now() });
+assert.strictEqual(P.claimPointer.call(fresh, 9), false, '原指针仍活跃时第二根手指必须被忽略');
+assert.strictEqual(fresh._activePointerId, 7, '忽略第二指不得改动主指针归属');
+const stuckCell = { isDragging: true, origX: 10, origY: 20, x: 33, y: 44 };
+const stale = makeGame({
+  _activePointerId: 7,
+  _activePointerAt: Date.now() - 4001, // 超过 4s 无任何事件：死锁判定成立
+  longPressTimer: 123,
+  mouse: { down: true },
+  dragMoved: true,
+  draggingCell: stuckCell,
+  mergeTarget: { x: 1 }
+});
+assert.strictEqual(P.claimPointer.call(stale, 9), true, '死锁超时后新指针必须能接管');
+assert.strictEqual(stale._activePointerId, 9, '接管后主指针应换成新指针');
+assert.strictEqual(stuckCell.isDragging, false, '接管前残留拖拽必须释放');
+assert.strictEqual(stuckCell.x, 10, '残留细胞应归位到按下原点（x）');
+assert.strictEqual(stuckCell.y, 20, '残留细胞应归位到按下原点（y）');
+assert.strictEqual(stale.mouse.down, false, '死指针的按下状态必须清除');
+assert.strictEqual(stale.longPressTimer, null, '遗留长按定时器必须取消');
+assert.strictEqual(stale.mergeTarget, null, '融合目标必须清除');
+console.log('   ✅ 主指针死锁自愈与残留复位测试通过');
 
 console.log('\n🎉 所有 cell-defense 核心单元测试全部通过！');
