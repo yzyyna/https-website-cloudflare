@@ -27,6 +27,19 @@
       --card-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.08);
       --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --gutter: 24px;
+      --header-bg: rgba(255, 255, 255, 0.82);
+      --strong-bg: #1d1d1f;
+      --strong-text: #ffffff;
+      --strong-hover: #333336;
+      --btn-secondary-bg: rgba(0, 0, 0, 0.05);
+      --btn-secondary-hover: rgba(0, 0, 0, 0.08);
+      --tag-border: rgba(0, 0, 0, 0.04);
+      --tag-highlight-bg: #eff6ff;
+      --tag-highlight-border: rgba(0, 113, 227, 0.18);
+      --icon-bg: linear-gradient(145deg, #f0f4ff, #e6ecfa);
+      --accent-text: var(--accent-blue);
+      --focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.12);
     }
 
     * {
@@ -46,6 +59,7 @@
       background-color: var(--bg-body);
       color: var(--text-primary);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       line-height: 1.5;
@@ -58,7 +72,9 @@
       top: 0;
       z-index: 100;
       padding-top: env(safe-area-inset-top);
-      background: rgba(255, 255, 255, 0.82);
+      margin-left: calc(-1 * env(safe-area-inset-left));
+      margin-right: calc(-1 * env(safe-area-inset-right));
+      background: var(--header-bg);
       backdrop-filter: saturate(180%) blur(20px);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       border-bottom: 1px solid var(--border-subtle);
@@ -67,7 +83,7 @@
     .nav-inner {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 calc(var(--gutter) + env(safe-area-inset-right)) 0 calc(var(--gutter) + env(safe-area-inset-left));
       height: 52px;
       display: flex;
       align-items: center;
@@ -83,12 +99,14 @@
       font-weight: 600;
       font-size: 15px;
       letter-spacing: -0.01em;
+      min-height: 44px;
+      border-radius: 10px;
     }
 
     .nav-brand svg {
       width: 20px;
       height: 20px;
-      stroke: var(--accent-blue);
+      stroke: var(--accent-text);
     }
 
     .nav-links {
@@ -129,25 +147,26 @@
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
     }
 
     .btn-pill-primary {
-      background: var(--text-primary);
-      color: #ffffff;
+      background: var(--strong-bg);
+      color: var(--strong-text);
     }
 
     .btn-pill-primary:hover {
-      background: #333336;
+      background: var(--strong-hover);
     }
 
     .btn-pill-secondary {
-      background: rgba(0, 0, 0, 0.05);
+      background: var(--btn-secondary-bg);
       color: var(--text-primary);
     }
 
     .btn-pill-secondary:hover {
-      background: rgba(0, 0, 0, 0.08);
+      background: var(--btn-secondary-hover);
     }
 
     /* Main Container */
@@ -155,7 +174,7 @@
       flex: 1;
       max-width: 1120px;
       margin: 0 auto;
-      padding: 64px 24px 80px;
+      padding: 64px var(--gutter) 80px;
       width: 100%;
     }
 
@@ -168,7 +187,7 @@
     .hero-eyebrow {
       font-size: 13px;
       font-weight: 600;
-      color: var(--accent-blue);
+      color: var(--accent-text);
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin-bottom: 12px;
@@ -224,9 +243,9 @@
     }
 
     .filter-btn.active {
-      background: var(--text-primary);
-      color: #ffffff;
-      border-color: var(--text-primary);
+      background: var(--strong-bg);
+      color: var(--strong-text);
+      border-color: var(--strong-bg);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
 
@@ -234,23 +253,26 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       color: var(--text-primary);
-      font-size: 13px;
+      font-size: 16px;
       font-family: inherit;
-      padding: 7px 16px;
+      padding: 9px 16px;
       min-height: 44px;
       border-radius: 980px;
       outline: none;
-      width: 220px;
+      width: 100%;
+      max-width: 260px;
+      flex: 1 1 220px;
+      min-width: 0;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .search-input::placeholder {
-      color: var(--text-tertiary);
+      color: var(--text-secondary);
     }
 
     .search-input:focus {
-      border-color: var(--accent-blue);
-      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+      border-color: var(--accent-text);
+      box-shadow: var(--focus-ring);
     }
 
     .empty-result {
@@ -267,7 +289,7 @@
     /* Projects Grid */
     .projects-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
       gap: 24px;
     }
 
@@ -321,7 +343,7 @@
       width: 46px;
       height: 46px;
       border-radius: 14px;
-      background: linear-gradient(145deg, #f0f4ff, #e6ecfa);
+      background: var(--icon-bg);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -341,12 +363,12 @@
     .project-icon svg {
       width: 22px;
       height: 22px;
-      stroke: var(--accent-blue);
+      stroke: var(--accent-text);
     }
 
     .project-slug {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-tertiary);
       background: var(--bg-body);
       padding: 2px 8px;
@@ -377,25 +399,26 @@
     }
 
     .tag {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-secondary);
       background: var(--bg-body);
-      border: 1px solid rgba(0, 0, 0, 0.04);
-      padding: 3px 9px;
+      border: 1px solid var(--tag-border);
+      padding: 4px 9px;
       border-radius: 6px;
     }
 
     .tag.highlight {
-      color: var(--accent-blue);
-      background: #eff6ff;
-      border-color: rgba(0, 113, 227, 0.18);
+      color: var(--accent-text);
+      background: var(--tag-highlight-bg);
+      border-color: var(--tag-highlight-border);
     }
 
     .card-actions {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       padding-top: 18px;
       border-top: 1px solid var(--border-subtle);
@@ -440,15 +463,16 @@
 
     .btn-subitem:hover {
       color: var(--text-primary);
-      background: rgba(0, 0, 0, 0.08);
+      background: var(--btn-secondary-hover);
     }
 
     /* Footer */
     footer {
       border-top: 1px solid var(--border-subtle);
       background: var(--bg-surface);
-      padding: 32px 24px;
+      padding: 32px calc(var(--gutter) + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(var(--gutter) + env(safe-area-inset-left));
       margin-top: auto;
+      margin-bottom: calc(-1 * env(safe-area-inset-bottom));
     }
 
     .footer-inner {
@@ -480,7 +504,82 @@
       color: var(--text-primary);
     }
 
+    /* 键盘焦点可见 */
+    :focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+
+    /* 搜索框自带边框 + 光环高亮，避免重复描边 */
+    .search-input:focus-visible {
+      outline: none;
+    }
+
+    /* 触屏：关闭双击缩放延迟，不影响文本选择与输入 */
+    a,
+    button,
+    input {
+      touch-action: manipulation;
+    }
+
+    /* 降低动效偏好：关闭非必要过渡与位移动画 */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .project-card:hover,
+      .project-card:hover .project-icon,
+      .filter-btn:hover {
+        transform: none !important;
+      }
+    }
+
+    /* 深色模式（跟随系统） */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-body: #1d1d1f;
+        --bg-surface: #2c2c2e;
+        --bg-surface-secondary: #1c1c1e;
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --text-tertiary: #86868b;
+        --accent-text: #4da3ff;
+        --accent-blue-hover: #0069d6;
+        --border-subtle: rgba(255, 255, 255, 0.14);
+        --border-hover: rgba(255, 255, 255, 0.24);
+        --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+        --card-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.6);
+        --header-bg: rgba(29, 29, 31, 0.82);
+        --strong-bg: #f5f5f7;
+        --strong-text: #1d1d1f;
+        --strong-hover: #ffffff;
+        --btn-secondary-bg: rgba(255, 255, 255, 0.12);
+        --btn-secondary-hover: rgba(255, 255, 255, 0.2);
+        --tag-border: rgba(255, 255, 255, 0.08);
+        --tag-highlight-bg: rgba(77, 163, 255, 0.16);
+        --tag-highlight-border: rgba(77, 163, 255, 0.36);
+        --icon-bg: linear-gradient(145deg, #2b3245, #232838);
+        --focus-ring: 0 0 0 3px rgba(77, 163, 255, 0.4);
+      }
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        padding-top: 56px;
+        padding-bottom: 72px;
+      }
+    }
+
     @media (max-width: 768px) {
+      :root {
+        --gutter: 20px;
+      }
       .projects-grid {
         grid-template-columns: 1fr;
       }
@@ -492,8 +591,63 @@
         gap: 12px;
         text-align: center;
       }
+      .footer-links {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
       main {
-        padding: 48px 20px 60px;
+        padding-top: 48px;
+        padding-bottom: 60px;
+      }
+      .filter-bar {
+        margin-bottom: 32px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      :root {
+        --gutter: 16px;
+      }
+      .nav-brand {
+        font-size: 14px;
+        gap: 8px;
+      }
+      .nav-brand svg {
+        width: 18px;
+        height: 18px;
+      }
+      .hero {
+        margin-bottom: 40px;
+      }
+      .hero-eyebrow {
+        font-size: 12px;
+      }
+      .search-input {
+        flex: 1 1 100%;
+        max-width: none;
+      }
+      .project-card {
+        padding: 24px 20px;
+        border-radius: 18px;
+      }
+      .project-name {
+        font-size: 18px;
+      }
+      main {
+        padding-top: 40px;
+        padding-bottom: 56px;
+      }
+      .footer-links {
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .project-card {
+        padding: 20px 16px;
+      }
+      .filter-btn {
+        padding: 7px 13px;
       }
     }
   </style>
@@ -904,21 +1058,35 @@
       const emptyEl = document.createElement('div');
       emptyEl.className = 'empty-result';
       emptyEl.textContent = '没有匹配的应用，换个关键词或分类试试。';
+      emptyEl.setAttribute('role', 'status');
+      emptyEl.setAttribute('aria-live', 'polite');
       emptyEl.hidden = true;
       grid.appendChild(emptyEl);
       let activeFilter = 'all';
+      let searchTimer = 0;
+      // 预建小写检索索引，避免每次输入都回读 DOM
+      const searchIndex = Array.from(cards).map(card => (card.textContent || '').toLowerCase());
 
       function applyFilter() {
         const q = (searchInput.value || '').trim().toLowerCase();
         let visible = 0;
-        cards.forEach(card => {
+        cards.forEach((card, i) => {
           const matchCat = activeFilter === 'all' || card.dataset.category === activeFilter;
-          const matchQ = !q || card.textContent.toLowerCase().includes(q);
+          const matchQ = !q || searchIndex[i].includes(q);
           const show = matchCat && matchQ;
           card.style.display = show ? 'flex' : 'none';
           if (show) visible++;
         });
         emptyEl.hidden = visible > 0;
+      }
+
+      // 搜索输入防抖：合并高频 input 事件，计时器可取消
+      function scheduleFilter() {
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          searchTimer = 0;
+          applyFilter();
+        }, 120);
       }
 
       filterBtns.forEach(btn => {
@@ -935,7 +1103,7 @@
         });
       });
 
-      searchInput.addEventListener('input', applyFilter);
+      searchInput.addEventListener('input', scheduleFilter);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
@@ -946,6 +1114,10 @@
           e.preventDefault();
           searchInput.focus();
         } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+          if (searchTimer) {
+            clearTimeout(searchTimer);
+            searchTimer = 0;
+          }
           searchInput.value = '';
           applyFilter();
           searchInput.blur();
