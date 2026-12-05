@@ -258,6 +258,26 @@
     osc.stop(now + 0.21);
   }
 
+  // 页面隐藏/失焦时挂起音频上下文：不再空转占用资源，回来后再唤醒
+  function suspend() {
+    if (!ctx) return;
+    try {
+      if (ctx.state === 'running') ctx.suspend().catch(function() {});
+    } catch (e) {
+      // 策略限制或上下文抖动时静默降级
+    }
+  }
+
+  // 回到前台时唤醒音频；非用户手势下被浏览器拒绝属正常情况，静默忽略
+  function resume() {
+    if (!ctx) return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume().catch(function() {});
+    } catch (e) {
+      // 静默降级
+    }
+  }
+
   function toggleSound() {
     enabled = !enabled;
     return enabled;
@@ -291,7 +311,9 @@
     playSkill: safe(playSkill),
     playHurt: safe(playHurt),
     toggleSound: toggleSound,
-    isEnabled: isEnabled
+    isEnabled: isEnabled,
+    suspend: suspend,
+    resume: resume
   };
 
 })(window);

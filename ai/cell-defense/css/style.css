@@ -30,6 +30,8 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  /* 触屏长按不再呼出系统上下文菜单（整页为游戏画面，无可编辑文本） */
+  -webkit-touch-callout: none;
 }
 
 html, body {
@@ -95,17 +97,23 @@ html, body {
 .hud-header {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
-  left: 16px;
-  right: 16px;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
   display: flex;
+  /* 允许整组换行：空间不足时控制按钮整体落到下一行，而不是被挤出视口裁切 */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  /* 仅保留行间距，列间距仍交给 space-between，桌面单行布局宽度保持不变 */
+  gap: 6px 0;
   z-index: 10;
   pointer-events: none;
 }
 
 .hud-group {
   display: flex;
+  /* 组内同样允许换行，作为任意视口宽度下的兜底防溢出手段 */
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   pointer-events: auto;
@@ -136,7 +144,7 @@ html, body {
 
 .hud-card .label {
   color: var(--text-gray);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 
@@ -144,6 +152,8 @@ html, body {
   font-weight: 700;
   font-size: 15px;
   color: #fff;
+  /* 数值不换行，避免被挤压成竖排多行 */
+  white-space: nowrap;
 }
 
 .val-atp { color: #34d399 !important; text-shadow: 0 0 10px rgba(52, 211, 153, 0.5); }
@@ -171,12 +181,20 @@ html, body {
   border-radius: 8px;
   padding: 7px 12px;
   font-size: 12px;
+  line-height: 1.2;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   pointer-events: auto;
+  text-decoration: none;
+  /* 触控目标 ≥ 44×44（纯图标按钮同样保证最小热区） */
+  min-width: 44px;
+  min-height: 44px;
+  /* 允许点击但屏蔽双击缩放与滚动抢占 */
+  touch-action: manipulation;
 }
 
 .btn-control:hover {
@@ -232,7 +250,8 @@ html, body {
   gap: 12px;
   z-index: 10;
   pointer-events: auto;
-  max-width: 95vw;
+  /* 居中底栏也要避开横屏刘海两侧，避免被系统手势区压住 */
+  max-width: min(95vw, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)));
   overflow-x: auto;
   padding: 4px;
 }
@@ -296,7 +315,7 @@ html, body {
 }
 
 .cell-name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-main);
   text-align: center;
@@ -305,7 +324,7 @@ html, body {
 
 .cell-cost {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: #34d399;
   display: flex;
   align-items: center;
@@ -339,6 +358,7 @@ html, body {
   cursor: pointer;
   transition: all 0.2s ease;
   position: relative;
+  touch-action: manipulation;
 }
 
 .skill-btn:hover {
@@ -357,7 +377,7 @@ html, body {
 }
 
 .skill-btn .skill-name {
-  font-size: 10px;
+  font-size: 12px;
   color: #e2e8f0;
 }
 
@@ -423,7 +443,7 @@ html, body {
 /* 浮动选单与悬停提示 */
 .tooltip-box {
   position: absolute;
-  bottom: 110px;
+  bottom: 124px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(5, 15, 24, 0.94);
@@ -485,6 +505,7 @@ html, body {
   max-width: 520px;
   width: 90%;
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.2);
   display: flex;
@@ -551,7 +572,7 @@ html, body {
 }
 
 .mutation-desc {
-  font-size: 11px;
+  font-size: 12px;
   color: #cbd5e1;
   line-height: 1.4;
 }
@@ -601,7 +622,7 @@ html, body {
 /* 存档摘要一行说明 */
 .resume-hint {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
   text-align: center;
   margin-top: 2px;
@@ -618,7 +639,7 @@ html, body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-gray);
   border-top: 1px solid rgba(52, 211, 153, 0.16);
   padding-top: 12px;
@@ -630,7 +651,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 4px;
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: 12px;
   color: #e2e8f0;
 }
 
@@ -642,24 +663,30 @@ html, body {
 
 /* 移动端与小屏适配 */
 @media (max-width: 680px) {
-  /* 顶栏压成一行：隐藏文字标签只留图标+数值，把宝贵的纵向空间还给战场 */
+  /* 顶栏改为两行：状态卡一行、控制按钮单独一行并右对齐。
+     原先把 4 个控制按钮与状态卡塞在同一 nowrap 行里，
+     390/360 竖屏时右侧按钮被推出视口（实测 right=403/378）被裁切。 */
   .hud-header {
-    flex-wrap: nowrap;
     gap: 6px;
-    left: 8px;
-    right: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     top: max(6px, env(safe-area-inset-top));
   }
 
   .hud-group {
-    flex-wrap: nowrap;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
+  }
+
+  /* 控制组独占一行并右对齐；极窄屏放不下时组内换行，不产生横向溢出 */
+  .hud-group:last-child {
+    flex: 1 1 100%;
+    justify-content: flex-end;
   }
 
   .hud-card {
     padding: 5px 9px;
-    font-size: 11px;
+    font-size: 12px;
     gap: 5px;
     border-radius: 9px;
   }
@@ -683,14 +710,15 @@ html, body {
 
   .btn-control {
     padding: 6px 9px;
-    font-size: 11px;
-    min-height: 32px;
+    font-size: 12px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   /* 底栏两行：细胞栏可横滑 + 技能栏居中，整体高度尽量压低 */
   .hud-footer {
-    left: 6px;
-    right: 6px;
+    left: max(6px, env(safe-area-inset-left));
+    right: max(6px, env(safe-area-inset-right));
     bottom: max(6px, env(safe-area-inset-bottom));
     transform: none;
     max-width: none;
@@ -725,10 +753,10 @@ html, body {
     gap: 8px;
   }
 
-  /* 触摸目标 ≥ 44px，拇指点击不费力 */
+  /* 触摸目标 ≥ 44px，拇指点击不费力；宽度同时保证 12px 文案不挤压 */
   .cell-card {
-    width: 62px;
-    height: 74px;
+    width: 64px;
+    height: 76px;
     flex: none;
     border-radius: 12px;
   }
@@ -739,16 +767,16 @@ html, body {
   }
 
   .cell-name {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .cell-cost {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .skill-btn {
-    width: 56px;
-    height: 64px;
+    width: 60px;
+    height: 66px;
     flex: none;
     border-radius: 12px;
   }
@@ -761,22 +789,22 @@ html, body {
     flex-direction: column;
   }
 
-  /* 提示气泡移到顶部（顶栏之下），不再挡屏幕中央的战场 */
+  /* 提示气泡移到顶部（两行顶栏之下），不再挡屏幕中央的战场 */
   .tooltip-box {
     bottom: auto;
-    top: calc(max(6px, env(safe-area-inset-top)) + 46px);
+    top: calc(max(6px, env(safe-area-inset-top)) + 96px);
     left: 50%;
     right: auto;
     transform: translateX(-50%);
     max-width: min(340px, 88vw);
-    font-size: 11.5px;
+    font-size: 12px;
     padding: 8px 12px;
     z-index: 30;
   }
 
-  /* 引导条紧随底栏上方（两行底栏约 150px，留 10px 呼吸间距） */
+  /* 引导条紧随底栏上方（两行底栏约 174px + 底部 6px，留 12px 呼吸间距） */
   .onboard-hint {
-    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 156px);
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 182px);
     max-width: 92vw;
     font-size: 12px;
     padding: 8px 14px;
@@ -801,14 +829,22 @@ html, body {
     font-size: 12px;
   }
 
+  .hud-group {
+    gap: 6px;
+  }
+
+  .btn-control {
+    padding: 5px 8px;
+  }
+
   .cell-card {
-    width: 56px;
-    height: 70px;
+    width: 60px;
+    height: 74px;
   }
 
   .skill-btn {
-    width: 52px;
-    height: 60px;
+    width: 58px;
+    height: 64px;
   }
 }
 

@@ -366,4 +366,47 @@ assert.strictEqual(classifyGesture(100, 100, 100, 100), false, '完全静止不�
 assert.strictEqual(classifyGesture(100, 100, 130, 100), true, '明显拖动应进入融合判定');
 console.log('   ✅ 触屏轻点/拖拽意图阈值判定测试通过');
 
+// 13. 交互核心规则回归：直接加载真实 js/game.js 源码断言（不做逻辑复刻，避免断言恒真）
+//     覆盖多点触控按 pointerId 隔离、主循环 rAF 可挂起/可恢复两条新规则
+let rafSeq = 0;
+let rafCount = 0;
+let cancelCount = 0;
+sandbox.requestAnimationFrame = function() { rafCount++; return ++rafSeq; };
+sandbox.cancelAnimationFrame = function() { cancelCount++; };
+sandbox.addEventListener = function() {};
+loadScript('js/game.js');
+assert(sandbox.Game, 'game.js 应当导出 Game 只读调试句柄');
+
+// 13.1 多点触控隔离：非主指针的事件必须被忽略
+assert.strictEqual(
+  sandbox.Game.prototype.isActivePointer.call({ _activePointerId: null }, 7),
+  true,
+  '尚无主指针时任何指针都应可用'
+);
+assert.strictEqual(
+  sandbox.Game.prototype.isActivePointer.call({ _activePointerId: 7 }, 7),
+  true,
+  '主指针自身的事件应当被接受'
+);
+assert.strictEqual(
+  sandbox.Game.prototype.isActivePointer.call({ _activePointerId: 7 }, 9),
+  false,
+  '第二根手指必须被隔离，避免两只手互相打断拖拽或重复落子'
+);
+
+// 13.2 主循环挂起/恢复：重复拉起不得叠加第二条 rAF 链，挂起必须取消待执行帧
+const loopGame = { _rafId: null, lastTime: 0 };
+sandbox.Game.prototype.startLoop.call(loopGame);
+assert.strictEqual(rafCount, 1, '首次拉起应注册一帧 rAF');
+const firstRafId = loopGame._rafId;
+sandbox.Game.prototype.startLoop.call(loopGame);
+assert.strictEqual(rafCount, 1, '重复拉起不得叠加出第二条 rAF 循环');
+assert.strictEqual(loopGame._rafId, firstRafId, '重复拉起应保持同一个 rAF 句柄');
+sandbox.Game.prototype.stopLoop.call(loopGame);
+assert.strictEqual(cancelCount, 1, '挂起必须取消待执行帧');
+assert.strictEqual(loopGame._rafId, null, '挂起后 rAF 句柄必须清空');
+sandbox.Game.prototype.stopLoop.call(loopGame);
+assert.strictEqual(cancelCount, 1, '重复挂起不应重复取消');
+console.log('   ✅ 多点触控隔离与主循环挂起/恢复测试通过');
+
 console.log('\n🎉 所有 cell-defense 核心单元测试全部通过！');

@@ -10,7 +10,7 @@
   <title>Cell Defense · 细胞防线：微观免疫战</title>
   <meta name="description" content="纯原生 Canvas + Web Audio 实现的微观免疫吞噬塔防游戏。阿米巴软体物理、抗原识别、基因剪接突变与血液微流控，零依赖离线秒开。">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <!-- 游戏主画布 -->
@@ -65,7 +65,7 @@
           <div class="val val-wave" id="hud-wave">W1 / 10</div>
         </div>
       </div>
-      <a href="../" class="btn-control" title="返回项目集主页" aria-label="返回项目集主页" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">🏠</a>
+      <a href="../" class="btn-control" title="返回项目集主页" aria-label="返回项目集主页">🏠</a>
       <button class="btn-control" id="btn-speed" title="调节战局速率" aria-label="调节战局速率">⚡ 1x</button>
       <button class="btn-control" id="btn-sound" title="开关声效" aria-label="开关声效">🔊</button>
       <button class="btn-control" id="btn-pause" title="暂停/继续" aria-label="暂停或继续">⏸️</button>
@@ -201,11 +201,11 @@
   </div>
 
   <!-- 普通顺序加载免构建脚本模块（遵循全局无构建标准） -->
-  <script src="js/audio.js"></script>
-  <script src="js/bloodflow.js"></script>
-  <script src="js/enemies.js"></script>
-  <script src="js/cells.js"></script>
-  <script src="js/save.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/bloodflow.js?v=2"></script>
+  <script src="js/enemies.js?v=2"></script>
+  <script src="js/cells.js?v=2"></script>
+  <script src="js/save.js?v=2"></script>
+  <script src="js/game.js?v=2"></script>
 </body>
 </html>

@@ -78,6 +78,15 @@
     this.longPressTimer = null;
     this.longPressStart = 0;
     this._touchMode = undefined;
+    // 多点触控隔离：记录当前主指针 id，其余手指的事件一律忽略
+    this._activePointerId = null;
+    // 主循环 rAF 句柄（页面隐藏/失焦挂起，恢复时重新拉起）
+    this._rafId = null;
+    // 画布定位缓存：避免 pointermove 高频路径逐帧强制同步布局
+    this._canvasRect = { left: 0, top: 0 };
+    // 技能冷却读数缓存：避免每帧写 DOM
+    this._cdElems = {};
+    this._cdText = {};
 
     // 首次对局引导（每步只提示一次）
     this.onboardSeen = {};
@@ -105,8 +114,16 @@
       this._resizeObserver.observe(document.documentElement);
     }
     window.addEventListener('load', function() { selfLayout.initCanvas(); });
-    window.addEventListener('focus', function() { selfLayout.initCanvas(); });
-    window.addEventListener('pageshow', function() { selfLayout.initCanvas(); });
+    window.addEventListener('focus', function() {
+      selfLayout.initCanvas();
+      // 窗口重新获得焦点：拉起被挂起的主循环并恢复音频
+      selfLayout.startLoop();
+      if (window.CellAudio) window.CellAudio.resume();
+    });
+    window.addEventListener('pageshow', function() {
+      selfLayout.initCanvas();
+      selfLayout.startLoop();
+    });
 
     // 定时器兜底轮询：加载瞬间视口可能还是 0/中间态，稳定后立刻按真实尺寸重排基座。
     // 用自调度 setTimeout 而非 setInterval：部分内嵌面板会冻结 setInterval，
@@ -118,9 +135,8 @@
     })();
 
     // 启动帧循环
-    this.lastTime = performance.now();
     var self = this;
-    requestAnimationFrame(function(t) { self.loop(t); });
+    this.startLoop();
   }
 
   /**
@@ -144,6 +160,31 @@
     }
     if (changed && this.bloodFlow) {
       this.bloodFlow.resize(newW, newH);
+    }
+
+    // 缓存画布定位：pointermove 不再逐帧调用 getBoundingClientRect（避免强制同步布局）
+    var rect = this.canvas.getBoundingClientRect();
+    this._canvasRect.left = rect.left;
+    this._canvasRect.top = rect.top;
+  };
+
+  /**
+   * 拉起主循环：重置时间戳，避免长时间挂起后首帧 dt 爆炸
+   */
+  Game.prototype.startLoop = function() {
+    if (this._rafId) return;
+    this.lastTime = performance.now();
+    var self = this;
+    this._rafId = requestAnimationFrame(function(t) { self.loop(t); });
+  };
+
+  /**
+   * 挂起主循环：页面隐藏/失焦时停掉 rAF，不再空转消耗电量
+   */
+  Game.prototype.stopLoop = function() {
+    if (this._rafId) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
     }
   };
 
@@ -359,12 +400,19 @@
       if (this.skills[k].currentCd > 0) {
         this.skills[k].currentCd -= dt;
         if (this.skills[k].currentCd < 0) this.skills[k].currentCd = 0;
-        var cdElem = document.getElementById('cd-' + k);
+        // 冷却读数元素与文案做缓存：仅在显示内容变化时写 DOM，避免每帧重排
+        if (!this._cdElems[k]) this._cdElems[k] = document.getElementById('cd-' + k);
+        var cdElem = this._cdElems[k];
         if (cdElem) {
           if (this.skills[k].currentCd > 0) {
-            cdElem.style.display = 'flex';
-            cdElem.textContent = Math.ceil(this.skills[k].currentCd) + 's';
-          } else {
+            var cdText = Math.ceil(this.skills[k].currentCd) + 's';
+            if (this._cdText[k] !== cdText) {
+              this._cdText[k] = cdText;
+              cdElem.style.display = 'flex';
+              cdElem.textContent = cdText;
+            }
+          } else if (this._cdText[k] !== '') {
+            this._cdText[k] = '';
             cdElem.style.display = 'none';
           }
         }
@@ -592,7 +640,7 @@
     }
 
     var self = this;
-    requestAnimationFrame(function(t) { self.loop(t); });
+    this._rafId = requestAnimationFrame(function(t) { self.loop(t); });
   };
 
   /**
@@ -988,11 +1036,14 @@
     cards.forEach(function(card) {
       var type = card.getAttribute('data-type');
       var cfg = window.CELL_CONFIGS[type];
-      card.addEventListener('mouseenter', function() {
+      card.addEventListener('pointerenter', function(e) {
+        // 仅鼠标悬停才预览；触屏点击由下方 click 分支负责常驻提示
+        if (e.pointerType !== 'mouse') return;
         if (tooltipPinned) return;
         if (cfg) showTooltip(cfg.name + ' (' + cfg.title + ')', cfg.desc + ' · 消耗⚡' + cfg.cost);
       });
-      card.addEventListener('mouseleave', function() {
+      card.addEventListener('pointerleave', function(e) {
+        if (e.pointerType !== 'mouse') return;
         if (tooltipPinned) return;
         hideTooltip();
       });
@@ -1027,8 +1078,12 @@
     skillBtns.forEach(function(sb) {
       var elem = document.getElementById(sb.id);
       if (elem) {
-        elem.addEventListener('mouseenter', function() { showTooltip(sb.title, sb.desc); });
-        elem.addEventListener('mouseleave', function() {
+        elem.addEventListener('pointerenter', function(e) {
+          if (e.pointerType !== 'mouse') return;
+          showTooltip(sb.title, sb.desc);
+        });
+        elem.addEventListener('pointerleave', function(e) {
+          if (e.pointerType !== 'mouse') return;
           if (tooltipPinned) return;
           hideTooltip();
         });
@@ -1105,6 +1160,10 @@
         self.draggingCell = null;
       }
       self.mergeTarget = null;
+      self._activePointerId = null;
+      // 失焦即挂起主循环与音频，避免后台空转
+      self.stopLoop();
+      if (window.CellAudio) window.CellAudio.suspend();
     });
 
     // 切到后台/最小化自动暂停：塔防挂机等于白给，回来后手动继续
@@ -1125,6 +1184,14 @@
           self.draggingCell = null;
         }
         self.mergeTarget = null;
+        self._activePointerId = null;
+        // 页面不可见：挂起主循环与音频，不再空转
+        self.stopLoop();
+        if (window.CellAudio) window.CellAudio.suspend();
+      } else {
+        // 回到前台：重新拉起主循环（startLoop 会重置时间戳）并恢复音频
+        self.startLoop();
+        if (window.CellAudio) window.CellAudio.resume();
       }
       if (document.hidden && !self.isOver && !self.isPaused) {
         self.setPaused(true);
@@ -1133,20 +1200,25 @@
 
     // 画布统一指针交互 (Pointer Events: 兼容鼠标与单多点触控)
     function getPointerPos(e) {
-      var rect = self.canvas.getBoundingClientRect();
+      // 用缓存的画布定位换算，避免 pointermove 每帧触发强制同步布局
       return {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top
+        x: e.clientX - self._canvasRect.left,
+        y: e.clientY - self._canvasRect.top
       };
     }
 
     function onPointerDown(e) {
       if (self.isOver) return;
+      // 多点触控隔离：主指针操作期间忽略第二根手指，避免两只手互相打断
+      if (!self.isActivePointer(e.pointerId)) return;
+      self._activePointerId = e.pointerId;
       if (window.CellAudio) window.CellAudio.init();
 
       // 交互瞬间强制校正一次布局：视口此时必然已稳定，保证「点哪儿放哪儿」
       // （尺寸未变化时 initCanvas 会自动跳过，无额外开销）
       self.initCanvas();
+      // 兜底：若此前因失焦被挂起，交互即代表用户已回到前台
+      self.startLoop();
 
       // 记录输入类型：触屏与鼠标的磁吸/融合/拖拽手感分别调优
       if (e.pointerType) self._touchMode = (e.pointerType === 'touch');
@@ -1182,8 +1254,9 @@
       var hitCell = null;
       for (var i = self.cells.length - 1; i >= 0; i--) {
         var cell = self.cells[i];
-        // 触屏命中判定放宽：手指落点偏离细胞中心也能抓住
-        var hitR = cell.radius * (isTouch ? 1.35 : 1.0);
+        // 触屏命中判定放宽：手指落点偏离细胞中心也能抓住，
+        // 并保证热区直径不小于 44px（小屏拇指点按更稳）
+        var hitR = isTouch ? Math.max(cell.radius * 1.35, 22) : cell.radius;
         if (Math.hypot(cell.x - pos.x, cell.y - pos.y) <= hitR) {
           hitCell = cell;
           break;
@@ -1221,6 +1294,8 @@
     }
 
     function onPointerMove(e) {
+      // 仅响应主指针；无主指针（纯鼠标悬停）时仍照常更新指针位置
+      if (!self.isActivePointer(e.pointerId)) return;
       var pos = getPointerPos(e);
       self.mouse.x = pos.x;
       self.mouse.y = pos.y;
@@ -1279,6 +1354,9 @@
     }
 
     function onPointerUp(e) {
+      // 非主指针的抬起事件不参与状态收尾，避免误清主指针的拖拽状态
+      if (!self.isActivePointer(e.pointerId)) return;
+      self._activePointerId = null;
       if (self.longPressTimer) {
         clearTimeout(self.longPressTimer);
         self.longPressTimer = null;
@@ -1375,6 +1453,13 @@
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
+  };
+
+  /**
+   * 多点触控隔离判定：仅主指针（或尚无主指针时）允许驱动交互
+   */
+  Game.prototype.isActivePointer = function(pointerId) {
+    return this._activePointerId === null || this._activePointerId === pointerId;
   };
 
   /**
@@ -1599,6 +1684,9 @@
     this.updateHUD();
     this.startWave();
   };
+
+  // 只读调试句柄：便于无头环境断言核心交互规则，不含任何敏感信息
+  window.Game = Game;
 
   window.addEventListener('DOMContentLoaded', function() {
     window.gameInstance = new Game();
