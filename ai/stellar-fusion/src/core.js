@@ -538,6 +538,9 @@ class AudioManager {
     } catch { return false; }
   }
   #resume() { if (this.#ctx && this.#ctx.state === 'suspended') this.#ctx.resume().catch(() => {}); }
+  /* 页面隐藏时挂起音频；恢复时继续（不新建 AudioContext，避免无手势创建） */
+  suspend() { if (this.#ctx && this.#ctx.state === 'running') this.#ctx.suspend().catch(() => {}); }
+  resume() { this.#resume(); }
   setMuted(m) { this.muted = m; if (this.#master) this.#master.gain.value = m ? 0 : 0.4; }
   ok() { return !!this.#ctx && !this.muted && this.#ctx.state === 'running'; }
   #tone(freq, dur, type, vol, slideTo) {
@@ -834,6 +837,10 @@ class InputManager {
     canvas.addEventListener('pointercancel', up);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    /* 失焦时清空指针与拖拽状态，避免切走后残留 */
+    window.addEventListener('blur', () => {
+      this.pointers.clear(); this.pinch = null; this.dragging = false; this.hoverActive = false;
+    });
     canvas.addEventListener('pointerleave', () => { this.hoverActive = false; });
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
@@ -915,6 +922,10 @@ class ParticleSystem {
     this.burstHead = 0; this.burstLen = 0; this.burstAlive = 0;
     for (let i = 0; i < 3000; i++) this.#initAmbient(i);
     this.initialized = 3000; this.ambientCount = 3000;
+    this.rebuildGeo(gl);
+  }
+  /* 重建粒子几何体：WebGL 上下文恢复后旧 VBO/VAO 失效需重建 */
+  rebuildGeo(gl) {
     this.geo = new Geo(gl, this.gpu,
       [{ name: 'aPos', size: 3 }, { name: 'aColor', size: 4 }, { name: 'aSize', size: 1 }],
       null, gl.POINTS, true);
@@ -1318,7 +1329,6 @@ class Renderer {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 is not supported by this browser/device.');
     this.gl = gl;
-    this.sm = new ShaderManager(gl);
     this.draws = 0;
     this.w = 1; this.h = 1;
     this.scene = null; this.bloomA = null; this.bloomB = null;
@@ -1326,6 +1336,12 @@ class Renderer {
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpuName = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : BRAND.gpuFallback;
     this.pxScale = 1000;
+    this.compilePrograms();
+    this.blurs = 2;
+  }
+  /* 着色器程序编译：首次初始化与 WebGL 上下文恢复后共用（上下文丢失后旧程序对象全部失效） */
+  compilePrograms() {
+    this.sm = new ShaderManager(this.gl);
     this.pCore = this.sm.get(VS_SPHERE, FS_CORE);
     this.pShell = this.sm.get(VS_SPHERE, FS_SHELL);
     this.pEarth = this.sm.get(VS_SPHERE, FS_EARTH);
@@ -1338,7 +1354,6 @@ class Renderer {
     this.pBright = this.sm.get(VS_POST, FS_BRIGHT);
     this.pBlur = this.sm.get(VS_POST, FS_BLUR);
     this.pComp = this.sm.get(VS_POST, FS_COMP);
-    this.blurs = 2;
   }
   resize(w, h, dprCap) {
     const gl = this.gl;
@@ -1981,6 +1996,11 @@ class Scene {
     this.network = new EnergyNetwork(this.earth);
     this.earth.orbitersRef = this.core;
     this.particles = new ParticleSystem(gl);
+    this.dynGpu = new Float32Array(8 * 8);
+    this.rebuildGeo(gl);
+  }
+  /* 重建全部 GPU 几何体：首次初始化与 WebGL 上下文恢复后共用 */
+  rebuildGeo(gl) {
     this.sphere = sphereGeo(gl);
     this.ringGeos = this.core.rings.map(rg => ringGeo(gl, rg.rIn, rg.rOut));
     this.streamsGeo = this.core.buildStreamsGeo(gl);
@@ -2002,7 +2022,6 @@ class Scene {
     this.starsGeo = new Geo(gl, new Float32Array(starData),
       [{ name: 'aPos', size: 3 }, { name: 'aColor', size: 3 }, { name: 'aPhase', size: 1 }, { name: 'aSize', size: 1 }],
       null, gl.POINTS);
-    this.dynGpu = new Float32Array(8 * 8);
     this.dynGeo = new Geo(gl, this.dynGpu,
       [{ name: 'aPos', size: 3 }, { name: 'aColor', size: 3 }, { name: 'aPhase', size: 1 }, { name: 'aSize', size: 1 }],
       null, gl.POINTS, true);
@@ -2131,6 +2150,7 @@ class App {
     this.perf = new PerformanceMonitor();
     this.dead = false;
     this.booted = false;
+    this.ctxLost = false;
     this.lastT = 0;
     this.tSec = 0;
     this.tooltipT = 0;
@@ -2153,6 +2173,13 @@ class App {
     document.getElementById('fbMsg').textContent = String(msg);
     document.getElementById('fallback').hidden = false;
   }
+  /* GPU 上下文丢失/恢复的非阻塞提示条 */
+  #gpuNotice(msg) {
+    const el = document.getElementById('gpuNotice');
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.hidden = false; }
+    else el.hidden = true;
+  }
   start() {
     try {
       this.renderer = new Renderer(this.canvas);
@@ -2168,7 +2195,20 @@ class App {
     }
     this.canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault();
-      this.fatal('GPU context lost. Please reload the page.');
+      this.ctxLost = true;
+      this.#gpuNotice('⚠ GPU CONTEXT LOST — RESTORING…');
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.ctxLost = false;
+      try {
+        this.renderer.compilePrograms();
+        this.scene.rebuildGeo(this.renderer.gl);
+        this.scene.particles.rebuildGeo(this.renderer.gl);
+        this.#resize();
+        this.#gpuNotice('');
+      } catch (e) {
+        this.fatal('GPU context restore failed: ' + (e && e.message ? e.message : e));
+      }
     });
     this.input = new InputManager(this.canvas, this.camera, this);
     document.getElementById('fbReload').addEventListener('click', () => location.reload());
@@ -2201,8 +2241,9 @@ class App {
     };
     document.addEventListener('pointerdown', bootFn, { once: true });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) this.lastT = performance.now();
-      this.audio.init();
+      if (document.hidden) { this.audio.suspend(); return; }
+      this.lastT = performance.now();
+      this.audio.resume();
     });
     this.#resize();
     window.addEventListener('resize', () => { clearTimeout(this._rt); this._rt = setTimeout(() => this.#resize(), 120); });
@@ -2420,6 +2461,8 @@ class App {
   #frame(ts) {
     if (this.dead) return;
     requestAnimationFrame(t => this.#frame(t));
+    /* 上下文丢失或页面隐藏时不推进：避免 dt 爆炸与无效 GL 调用 */
+    if (this.ctxLost || document.hidden) { this.lastT = ts; return; }
     try {
       const dt = Utils.clamp((ts - this.lastT) / 1000, 0, 0.05);
       this.lastT = ts;
