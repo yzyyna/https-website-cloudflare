@@ -1010,9 +1010,12 @@ class NavigationManager {
       }
     }
 
+    // 显式 behavior 会覆盖 CSS 的 scroll-behavior：系统开启「减少动态效果」时必须在这里改成瞬时到位
+    const reduceMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.galleryEl.scrollTo({
       left: targetScroll,
-      behavior: smooth ? 'smooth' : 'auto'
+      behavior: (smooth && !reduceMotion) ? 'smooth' : 'auto'
     });
 
     if (this._programmaticTimer) clearTimeout(this._programmaticTimer);
@@ -3126,8 +3129,6 @@ document.addEventListener('DOMContentLoaded', () => {
       closeIntroModal();
     }
   });
-
-  console.log('🏛️《404 之前：互联网考古馆》已成功启动！穿越 1998 ~ 2099 年代。');
 });
 
 })();

@@ -121,6 +121,4 @@ document.addEventListener('DOMContentLoaded', () => {
       closeIntroModal();
     }
   });
-
-  console.log('🏛️《404 之前：互联网考古馆》已成功启动！穿越 1998 ~ 2099 年代。');
 });
