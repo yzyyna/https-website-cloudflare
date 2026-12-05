@@ -2530,6 +2530,9 @@ class App {
     this.canvas.addEventListener('webglcontextrestored', () => {
       this.ctxLost = false;
       try {
+        // 扩展状态随上下文一起重置：hdr 不重查的话，恢复后仍按 RGBA16F 建 FBO，
+        // 在 EXT_color_buffer_float 未再获批的设备上会静默降画质
+        this.renderer.hdr = !!this.renderer.gl.getExtension('EXT_color_buffer_float');
         this.renderer.compilePrograms();
         this.scene.rebuildGeo(this.renderer.gl);
         this.scene.particles.rebuildGeo(this.renderer.gl);
