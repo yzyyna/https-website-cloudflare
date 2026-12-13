@@ -41,7 +41,7 @@
 - stellar-fusion：三个版本的 DOM 与控制台已验证，但重构后的视觉效果未做截图对比；HUD 左下 `NETWORK/NODES` 由静态占位改为实时遥测（告警时显示 DEGRADED，NODES 显示城市+空间站+卫星总数），视觉效果待确认。
 - cyber-potato / internet-museum / iot-hub / block-game：2026-12-04 的移动端适配（安全区留白、44px 触控目标、快捷栏避让摇杆、≤600px 顶栏收起等）仅通过静态校验与无头测试，未在真机与多视口浏览器实测。
 - 2026-12-05 移动端深度优化轮：已在真实 Chromium（Playwright 真触控模拟：`isMobile + hasTouch`、iOS UA、DPR 2）按 390×844 / 360×640 / 844×390 / 768×1024 / 1280×800 五档视口复测，自动化指标（<44px 触控目标、<12px 文本、<16px 输入框、横向溢出与右缘裁切）由 764 项降为 0；但这仍是**桌面浏览器模拟触屏**，刘海安全区、震动反馈与真实手势手感未在真机（iOS Safari / Android Chrome）验证。
-- tank-battle：BOSS 血条与 toast 的纵向偏移量（HUD 下 `+68px`、≤480px `+98px`）是硬编码估值，2026-12-05 轮把 HUD 首行撑高（标签 12px、按钮 44px）后未重新目检，首行超高时血条可能叠压 HUD，需真机/浏览器目检。
+- tank-battle：BOSS 血条叠压问题已于 2026-12-13 修复——移动端血条改为 HUD 文档流布局（`position: static` + `justify-content: flex-start`），不再依赖硬编码偏移；桌面端仍为绝对定位不受影响。
 - 门户深色模式：`--accent-blue` 未随深色主题重定义，`.btn-launch` 两种模式同为品牌蓝，且深色 hover 反而比常态更暗——是否有意保留待确认。
 
 ## 6. 回归测试已接入提交门禁（2026-11-23）
@@ -70,7 +70,9 @@
 - **loop-heist 警报计时**：1 秒警报由时间戳驱动（`alarmUntil`），不用 `setTimeout`——后台标签页会被节流，回前台时 `setTimeout` 回调立刻触发会造成连锁轮回；页面隐藏时冻结并顺延。
 - **loop-heist 横屏布局**：`orientation:landscape and max-height:560px` 下 `.controls` 用 `display:contents` 打散为 `#game` 的 grid item，画布才能拿到整行高度（原先被方向键压到 19px/格，几乎不可玩）。
 - **tank-battle 主循环**：`startLoop()` 必须幂等（重复调用先 `cancelAnimationFrame`），否则会并存两个 rAF，`pauseLoop()` 只能取消其中一个；`visibilitychange`/`blur` 挂起，恢复时重置 `_lastFrameTime` 避免 dt 突变。
-- **tank-battle 窄屏 HUD**：≤480px 顶栏拆两行（左卡一行、按钮组一行），BOSS 血条与提示条偏移改为 `calc(env(safe-area-inset-top) + Npx)` 跟随实际高度。
+- **tank-battle 窄屏 HUD**：≤480px 顶栏拆两行（左卡一行、按钮组一行）；BOSS 血条移动端走文档流、Toast 定位由 `--control-bottom`/`--stick-size` CSS 变量推导，改触控区尺寸时同步改变量即可。
+- **tank-battle 自适应画质**：`qualityMonitor` 只认真实 rAF 帧间隔（>250ms 视为后台恢复丢弃）；降档会切换圆柱模板与 DPR 上限，新增动态批形状时顶点数必须从模板 `verts` 读取，禁止写死（旧代码写死 120 在 6 段模板下会读出 NaN 糊掉整个动态批）。
+- **tank-battle 触控所有权**：摇杆/开火触摸 ID 在实例字段上，任何状态切换（暂停/切关/结算/失焦/隐藏）都必须走 `resetInputs()`；新增触控入口时沿用 `releaseMatched` 的 window 级收尾，勿在按钮上单独 stopPropagation 掉 touchend。
 - **cell-defense 顶栏与触控**：≤680px 控制按钮组独占第二行（`flex:1 1 100%`）——此前 `nowrap` 导致 `#btn-pause` 右缘超出视口被裁切；触屏用 `pointerId` 隔离主指针（`Game.isActivePointer()`），第二根手指不再打断拖拽或重复落子。主指针锁由 `Game.claimPointer()` 管理：个别 WebView 被系统手势接管时不派发 up/cancel，锁会粘死——原指针 4s 无任何事件即视为死锁，`releaseStalePointer()` 静默复位残留（归位不触发融合/移除）后放新指针接管。
 - **stellar-fusion WebGL 上下文恢复**：`webglcontextlost` 必须 `preventDefault()` 并显示非阻塞提示条（禁 `alert`），`webglcontextrestored` 里按「重查 `EXT_color_buffer_float`（扩展状态随上下文重置，不重查会静默降画质）→ 重编译 program → 重建 VBO/VAO 几何体 → 重建 FBO」顺序恢复（`Renderer.compilePrograms()` / `ParticleSystem.rebuildGeo(gl)` / `Scene.rebuildGeo(gl)` 构造期与恢复期共用），失败才降级到提示页。三壳样式必须保持一致（用规范化 CSS 比对验证），规则与断点不得各壳分叉——2026-12-05 已修此前 `musespark` 壳 520px 断点错位导致抽屉打开后浮动按钮仍可点的问题。
 - **门户页深色模式**：`index.html` 的 `@media (prefers-color-scheme: dark)` 与 `<meta theme-color>` 的深色值配套（此前只声明了 theme-color 却无深色实现）。

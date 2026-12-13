@@ -30,6 +30,11 @@
       --text-dim: #64748b;
       --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      /* 移动端触控布局变量：控件尺寸与 Toast 定位统一推导，避免多处硬编码漂移 */
+      --control-bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      --stick-size: 140px;
+      --fire-size: 78px;
+      --sub-size: 58px;
       --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       --shadow-glow-green: 0 0 20px rgba(34, 197, 94, 0.35), 0 0 60px rgba(34, 197, 94, 0.15);
       --shadow-glow-red: 0 0 20px rgba(239, 68, 68, 0.35), 0 0 60px rgba(239, 68, 68, 0.15);
@@ -49,6 +54,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh; /* 动态视口：移动端地址栏收展不再留缝 */
       overflow: hidden;
       background:
         radial-gradient(ellipse 120% 80% at 50% -20%, rgba(34, 197, 94, 0.06) 0%, transparent 55%),
@@ -440,10 +446,10 @@
 
     .touch-joystick-zone {
       position: absolute;
-      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      bottom: var(--control-bottom);
       left: max(20px, env(safe-area-inset-left, 20px));
-      width: 140px;
-      height: 140px;
+      width: var(--stick-size);
+      height: var(--stick-size);
       border-radius: 50%;
       background: radial-gradient(circle, rgba(34, 197, 94, 0.1) 0%, rgba(10, 16, 28, 0.6) 72%);
       border: 2px solid rgba(34, 197, 94, 0.3);
@@ -500,7 +506,7 @@
 
     .touch-action-group {
       position: absolute;
-      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      bottom: var(--control-bottom);
       right: max(20px, env(safe-area-inset-right, 20px));
       display: flex;
       align-items: flex-end;
@@ -509,8 +515,8 @@
     }
 
     .btn-touch-action {
-      width: 78px;
-      height: 78px;
+      width: var(--fire-size);
+      height: var(--fire-size);
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #fca5a5 0%, #f87171 30%, #ef4444 65%, #b91c1c 100%);
       border: 2.5px solid rgba(255, 255, 255, 0.7);
@@ -954,7 +960,6 @@
         font-size: 12px;
       }
       .boss-bar-wrap {
-        top: calc(max(5px, env(safe-area-inset-top, 0px)) + 62px);
         padding: 5px 9px;
         border-radius: 9px;
       }
@@ -992,11 +997,16 @@
       .radar-box {
         display: none;
       }
+      /* 控件尺寸统一走变量：小屏收紧但仍 ≥44px 命中
+         （必须包进选择器：裸声明会被并入下一条规则的 prelude 整段丢弃） */
+      :root {
+        --control-bottom: max(14px, env(safe-area-inset-bottom, 14px));
+        --stick-size: 124px;
+        --fire-size: 72px;
+        --sub-size: 52px;
+      }
       .touch-joystick-zone {
-        bottom: max(14px, env(safe-area-inset-bottom, 14px));
         left: max(14px, env(safe-area-inset-left, 14px));
-        width: 116px;
-        height: 116px;
         opacity: 0.88;
       }
       .touch-joystick-thumb {
@@ -1004,19 +1014,42 @@
         height: 46px;
       }
       .touch-action-group {
-        bottom: max(14px, env(safe-area-inset-bottom, 14px));
         right: max(14px, env(safe-area-inset-right, 14px));
         gap: 9px;
       }
       .btn-touch-action {
-        width: 68px;
-        height: 68px;
         font-size: 26px;
       }
       .btn-touch-sub {
-        width: 52px;
-        height: 52px;
         font-size: 19px;
+      }
+      /* BOSS 血条回到 HUD 文档流：不再按固定像素猜 HUD 高度，增益换行也不遮挡 */
+      #hud {
+        justify-content: flex-start; /* 撤销 space-between，血条紧跟顶部卡片 */
+      }
+      .hud-bottom {
+        margin-top: auto; /* 底部信息仍贴到屏底 */
+      }
+      .boss-bar-wrap {
+        position: static;
+        left: auto;
+        transform: none; /* 撤销基础规则的 translateX(-50%)，static 下仍会生效 */
+        align-self: center;
+        margin-top: 6px;
+        width: min(440px, 100%);
+        animation: none; /* 文档流内关闭呼吸光晕，避免布局抖动 */
+      }
+      /* Toast 定位由触控区高度推导，不再写死 150px */
+      #toast-msg {
+        top: auto;
+        bottom: calc(var(--control-bottom) + var(--stick-size) + 20px);
+      }
+      /* BOSS 出场横幅小屏可换行 */
+      #boss-banner {
+        white-space: normal;
+        max-width: 92vw;
+        text-align: center;
+        line-height: 1.35;
       }
     }
 
@@ -1033,10 +1066,7 @@
       .stat-row {
         flex-wrap: wrap;
       }
-      /* 双行 HUD：BOSS 血条下移到第二行卡片之下，避免叠压 */
-      .boss-bar-wrap {
-        top: calc(max(5px, env(safe-area-inset-top, 0px)) + 98px);
-      }
+      /* BOSS 血条已是文档流布局，无需再按 HUD 高度猜偏移 */
     }
 
     /* A8 动效降级：用户偏好减少动态效果时关闭非必要动画/过渡 */
@@ -1524,9 +1554,16 @@
 
     const sound = new SoundEngine();
 
-    /* 触觉反馈（Android Vibration API；iOS 静默降级无副作用） */
-    function haptic(pattern) {
+    /* 触觉反馈（Android Vibration API；iOS 静默降级无副作用）。
+       key+minGapMs 提供按事件类型的节流，防止连发/连环爆炸把马达打爆。 */
+    const hapticLast = Object.create(null);
+    function haptic(key, pattern, minGapMs = 0) {
       try {
+        if (key) {
+          const now = Date.now();
+          if (now - (hapticLast[key] || 0) < minGapMs) return;
+          hapticLast[key] = now;
+        }
         if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
       } catch (e) {}
     }
@@ -1859,6 +1896,7 @@
         this.modelMatrix = M4.create();
 
         this.pointLight = { pos: [0, 2, 0], color: [1, 0.6, 0.2], intensity: 0 };
+        this.qualityDprCap = 2; // 画质档位对应 DPR 上限（GameApp.setQuality 维护）
       }
 
       showWebGLFallback(
@@ -1954,9 +1992,17 @@
         this.pyrTemplate = createPyramidMesh();
         this.pyrTemplate.pos = this.pyrTemplate.positions;
         this.pyrTemplate.norm = this.pyrTemplate.normals;
-        this.cylTemplate = createCylinderMesh(10); // low-seg: cheap enough to bake per-frame
-        this.cylTemplate.pos = this.cylTemplate.positions;
-        this.cylTemplate.norm = this.cylTemplate.normals;
+        this.pyrTemplate.verts = this.pyrTemplate.count;
+        // 圆柱三档模板（索引=画质档位 低/中/高）；顶点数一律从模板读取，
+        // 降档切模板后旧代码里写死的 120 会越界读出 NaN 直接糊掉动态批
+        this.cylTemplates = [6, 8, 10].map((seg) => {
+          const m = createCylinderMesh(seg);
+          m.pos = m.positions;
+          m.norm = m.normals;
+          m.verts = m.count;
+          return m;
+        });
+        this.cylTemplate = this.cylTemplates[2];
 
         // Dynamic batch (tanks + bullets + particles + powerups): interleaved
         // pos3/norm3/color4, rebuilt per frame. Cap is in VERTICES (~1MB buffer).
@@ -1997,6 +2043,19 @@
         return { vbo, count: total };
       }
 
+      // 释放静态批 VBO（重建/切关时调用，防止 WebGLBuffer 泄漏堆积）
+      disposeBatch(batch) {
+        if (batch && batch.vbo && this.gl) {
+          try { this.gl.deleteBuffer(batch.vbo); } catch (e) { /* 释放失败不影响游戏 */ }
+        }
+      }
+
+      // 实际渲染 DPR：物理 DPR 与当前画质档位上限取小（低档收紧可省电降温）
+      getEffectiveDpr() {
+        const raw = Math.min(window.devicePixelRatio || 1, 2);
+        return Math.min(raw, this.qualityDprCap || 2);
+      }
+
       // Draw a merged static batch in a single call (~1 draw call for the whole arena)
       drawStaticBatch(batch) {
         if (!batch) return;
@@ -2018,9 +2077,9 @@
 
       // Queue one axis-aligned mesh into the per-frame dynamic batch
       queueDynamicBox(x, y, z, sx, sy, sz, color, shape) {
-        const vc = shape === 'pyr' ? 18 : (shape === 'cyl' ? 120 : 36);
-        if (this.dynCount + vc > this.dynVertCap) return; // batch full: drop silently
         const tpl = shape === 'pyr' ? this.pyrTemplate : (shape === 'cyl' ? this.cylTemplate : this.cubeTemplate);
+        const vc = tpl.verts || 36;
+        if (this.dynCount + vc > this.dynVertCap) return; // batch full: drop silently
         const d = this.dynData;
         let w = this.dynCount * 10;
         for (let v = 0; v < vc; v++) {
@@ -2044,7 +2103,9 @@
         let need = 0;
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
-          need += it.shape === 'pyr' ? 18 : (it.shape === 'cyl' ? 120 : 36);
+          if (it.shape === 'pyr') need += (this.pyrTemplate.verts || 18);
+          else if (it.shape === 'cyl') need += (this.cylTemplate.verts || 120);
+          else need += 36;
         }
         if (this.dynCount + need > this.dynVertCap) return; // batch full: drop whole group
         const ca = Math.cos(angle), sa = Math.sin(angle);
@@ -2053,7 +2114,7 @@
           const it = items[n];
           const tpl = it.shape === 'pyr' ? this.pyrTemplate : (it.shape === 'cyl' ? this.cylTemplate : this.cubeTemplate);
           const pos = tpl.pos, norm = tpl.norm;
-          const vc = it.shape === 'pyr' ? 18 : (it.shape === 'cyl' ? 120 : 36);
+          const vc = tpl.verts || 36;
           const spin = it.spin || 0;
           let cs = 1, sn = 0;
           if (spin !== 0) { cs = Math.cos(spin); sn = Math.sin(spin); }
@@ -2126,7 +2187,7 @@
 
       resize() {
         if (!this.gl) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = this.getEffectiveDpr();
         const cssW = this.canvas.clientWidth || window.innerWidth || 800;
         const cssH = this.canvas.clientHeight || window.innerHeight || 600;
         const w = Math.floor(cssW * dpr);
@@ -2592,6 +2653,8 @@
         // Context restore is NOT implemented (GL buffers/programs are not rebuilt), so the user must reload.
         this.canvas.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
+          this.resetInputs();
+          this.pauseLoop();
           this.state = 'PAUSED';
           this.dom.btnPauseToggle.textContent = '▶️';
           this.scene.showWebGLFallback(
@@ -2632,6 +2695,14 @@
         this.mousePos = { x: 0, y: 0 };
         this.isMouseDown = false;
 
+        // 自适应画质（2 高 / 1 中 / 0 低）：持续低帧时降 DPR/粒子/圆柱精度
+        this.quality = 2;
+        this._qSamples = [];
+        this._qCooldown = 0;
+        this._qStable = 0;
+        this.isMobileUI = false;
+        this._reducedMotion = false;
+
         // 主循环生命周期：页面隐藏/失焦时挂起 rAF，恢复时重置时间戳避免 dt 爆炸
         this._rafId = null;
         this._loopFn = null;
@@ -2646,6 +2717,8 @@
         window.gameApp = this;
 
         this.joystickVector = { x: 0, z: 0, active: false };
+        this.joystickTouchId = null;              // 摇杆触摸所有权（触控端统一释放）
+        this.joystickOrigin = { x: 0, y: 0 };     // 浮动原点（支持长距离拖动跟随）
         this.touchFiring = false;
         this.drones = [];
         this.staticGround = null;
@@ -2656,7 +2729,9 @@
 
         this.initDOM();
         this.bindEvents();
+        this.refreshLayoutState();
         this.setupStageEnvironment(0); // Pre-warm map & visual entities
+        this.startCanvasPoll();
         this.startLoop();
       }
 
@@ -2744,6 +2819,37 @@
         };
       }
 
+      // 视口兜底轮询的启停（幂等）：隐藏/卸载停，恢复/回显启
+      startCanvasPoll() {
+        if (this._canvasPollActive) return;
+        this._canvasPollActive = true;
+        const self = this;
+        const pollCanvasSize = () => {
+          if (!self._canvasPollActive) return;
+          const c = self.canvas;
+          if (c) {
+            const dprEff = self.scene.getEffectiveDpr();
+            if (c.clientWidth !== self._lastCw || c.clientHeight !== self._lastCh || dprEff !== self._lastDpr) {
+              self._lastCw = c.clientWidth;
+              self._lastCh = c.clientHeight;
+              self._lastDpr = dprEff;
+              self.refreshLayoutState();
+              self.scene.resize();
+            }
+          }
+          self._canvasPoll = setTimeout(pollCanvasSize, 250);
+        };
+        pollCanvasSize();
+      }
+
+      stopCanvasPoll() {
+        this._canvasPollActive = false;
+        if (this._canvasPoll) {
+          clearTimeout(this._canvasPoll);
+          this._canvasPoll = null;
+        }
+      }
+
       bindEvents() {
         // 视口变化统一防抖：resize 高频触发时只重建一次后备缓冲区
         let resizeTimer = null;
@@ -2751,39 +2857,29 @@
           if (resizeTimer) clearTimeout(resizeTimer);
           resizeTimer = setTimeout(() => {
             resizeTimer = null;
+            this.refreshLayoutState();
             this.scene.resize();
           }, 120);
         };
         window.addEventListener('resize', scheduleResize);
         window.addEventListener('orientationchange', () => {
           scheduleResize();
-          // 转屏后地址栏高度还会再变一次，晚点再对齐
-          setTimeout(() => this.scene.resize(), 400);
+          // 转屏后地址栏高度还会再变一次，晚点再对齐（句柄可清理，避免叠加）
+          if (this._orientTimer) clearTimeout(this._orientTimer);
+          this._orientTimer = setTimeout(() => this.scene.resize(), 400);
         });
 
         // 视口尺寸兜底：部分内嵌面板/移动端地址栏场景不派发 resize，
         // 导致画布后备缓冲区按过期尺寸分配（出现右侧黑边与模糊）。
         // 用自调度 setTimeout 链主动比对真实尺寸（setInterval 在部分面板会被冻结）。
-        const self = this;
-        (function pollCanvasSize() {
-          const c = self.canvas;
-          if (c) {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            if (c.clientWidth !== self._lastCw || c.clientHeight !== self._lastCh || dpr !== self._lastDpr) {
-              self._lastCw = c.clientWidth;
-              self._lastCh = c.clientHeight;
-              self._lastDpr = dpr;
-              self.scene.resize();
-            }
-          }
-          self._canvasPoll = setTimeout(pollCanvasSize, 250);
-        })();
-        // 页面卸载时清理轮询句柄
-        window.addEventListener('pagehide', () => {
-          if (self._canvasPoll) {
-            clearTimeout(self._canvasPoll);
-            self._canvasPoll = null;
-          }
+        // 生命周期收口为 start/stop 一对幂等方法：隐藏/卸载停，恢复/回显启。
+        this._canvasPollActive = false;
+        this.startCanvasPoll();
+        window.addEventListener('pagehide', () => this.stopCanvasPoll());
+        window.addEventListener('pageshow', () => {
+          this.refreshLayoutState();
+          this.scene.resize();
+          this.startCanvasPoll();
         });
 
         // Keyboard Inputs (Prevent Space & Arrow Scrolling)
@@ -2831,13 +2927,7 @@
 
         // Safety fallback: if focus lost or mouse leaves window, release all inputs
         const handleWindowRelease = () => {
-          this.isMouseDown = false;
-          this.touchFiring = false;
-          this.touchFireId = null;
-          this.keys = {};
-          this.joystickVector.x = 0;
-          this.joystickVector.z = 0;
-          this.joystickVector.active = false;
+          this.resetInputs();
         };
 
         // A6 生命周期：失焦/页面隐藏 → 释放输入 + 挂起 rAF 与音频；回来再恢复
@@ -2855,12 +2945,16 @@
           if (document.visibilityState === 'hidden') {
             handleWindowRelease();
             this.pauseLoop();
+            this.stopCanvasPoll();
             sound.suspend();
             if (this.state === 'PLAYING') {
               this.togglePause();
             }
           } else {
+            this.refreshLayoutState();
+            this.scene.resize();
             this.resumeLoop();
+            this.startCanvasPoll();
             sound.resume();
           }
         });
@@ -2868,6 +2962,7 @@
         const wakeOnInteraction = () => {
           if (document.visibilityState !== 'visible') return;
           this.resumeLoop();
+          sound.resume(); // iOS 手势解锁音频的兜底路径
         };
         window.addEventListener('pointerdown', wakeOnInteraction, true);
         window.addEventListener('keydown', wakeOnInteraction, true);
@@ -2896,6 +2991,7 @@
 
         this.dom.btnSoundToggle.addEventListener('click', () => {
           const enabled = sound.toggle();
+          if (enabled) sound.init(); // 重新开启声音时在用户手势内解锁
           this.dom.btnSoundToggle.textContent = enabled ? '🔊' : '🔇';
         });
 
@@ -2906,101 +3002,237 @@
         this.initMobileControls();
       }
 
+      /* ---- 输入统一释放：触控所有权收归实例，任何状态切换/失焦都能复位 ---- */
+      releaseJoystick() {
+        this.joystickTouchId = null;
+        this.joystickOrigin.x = 0;
+        this.joystickOrigin.y = 0;
+        this.joystickVector.x = 0;
+        this.joystickVector.z = 0;
+        this.joystickVector.active = false;
+        const th = this.dom && this.dom.joystickThumb;
+        if (th) {
+          th.style.transition = '';
+          th.style.transform = 'translate(0, 0)';
+        }
+        const zone = this.dom && this.dom.joystickZone;
+        if (zone) zone.style.transform = '';
+      }
+
+      releaseTouchFire() {
+        this.touchFireId = null;
+        this.touchFiring = false;
+      }
+
+      resetInputs() {
+        this.isMouseDown = false;
+        this.keys = {};
+        this.releaseJoystick();
+        this.releaseTouchFire();
+      }
+
+      /* ---- 移动端布局判定：触屏能力优先（横屏手机不再误用桌面构图），宽度兜底 ---- */
+      refreshLayoutState() {
+        let coarse = false;
+        try {
+          if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
+          else coarse = (navigator.maxTouchPoints || 0) > 0;
+        } catch (e) { coarse = (navigator.maxTouchPoints || 0) > 0; }
+        let reduced = false;
+        try {
+          reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        } catch (e) { reduced = false; }
+        this._reducedMotion = reduced;
+        this.isMobileUI = coarse || (window.innerWidth || 800) <= 768;
+      }
+
+      /* ---- FOV 构图工具：按目标可见宽度反推垂直 FOV ----
+         旧实现把水平半角正切 ×aspect 当作垂直半角，竖屏实际可见宽度被 aspect² 压缩；
+         正确关系为 tan(vFov/2) = (W/2) / (dist × aspect)。 */
+      computeFitFov(distance, targetWidth, maxFov) {
+        const aspect = this.scene.aspect || 1;
+        const vHalf = Math.atan((targetWidth / 2) / Math.max(0.001, distance * aspect));
+        return Math.max(22, Math.min(maxFov, 2 * vHalf * 180 / Math.PI));
+      }
+
+      // 双轴约束版（战术沙盘）：横向与纵向都要装下目标区域，取更紧的那个约束
+      computeFitFovBoth(distance, targetWidth, targetHeight, maxFov) {
+        const aspect = this.scene.aspect || 1;
+        const vW = Math.atan((targetWidth / 2) / Math.max(0.001, distance * aspect));
+        const vH = Math.atan((targetHeight / 2) / Math.max(0.001, distance));
+        return Math.max(22, Math.min(maxFov, 2 * Math.max(vW, vH) * 180 / Math.PI));
+      }
+
+      /* ---- 自适应画质：真实 rAF 帧间隔采样，滞回升降档（只影响渲染不影响玩法） ---- */
+      particleCap() { return [96, 160, 240][this.quality] || 240; }
+
+      qualityMonitor(frameMs) {
+        if (frameMs > 250) { this._qSamples.length = 0; return; } // 后台恢复/首帧不计
+        if (this._qCooldown > 0) { this._qCooldown -= frameMs / 1000; this._qSamples.length = 0; return; }
+        this._qSamples.push(frameMs);
+        if (this._qSamples.length < 120) return; // ≈2s@60Hz 采样窗
+        const avg = this._qSamples.reduce((a, b) => a + b, 0) / this._qSamples.length;
+        let slow = 0;
+        for (const t of this._qSamples) if (t > 24) slow++;
+        const slowRatio = slow / this._qSamples.length;
+        this._qSamples.length = 0;
+        if (this.quality > 0 && (avg > 24 || slowRatio > 0.4)) {
+          this.setQuality(this.quality - 1);
+          this._qCooldown = 5;
+          this._qStable = 0;
+        } else if (avg < 19 && slowRatio < 0.1) {
+          this._qStable += 2;
+          if (this._qStable >= 12 && this.quality < 2) {
+            this.setQuality(this.quality + 1);
+            this._qCooldown = 5;
+            this._qStable = 0;
+          }
+        } else {
+          this._qStable = 0;
+        }
+      }
+
+      setQuality(q) {
+        this.quality = Math.max(0, Math.min(2, q));
+        if (this.scene) {
+          this.scene.qualityDprCap = [1.25, 1.5, 2][this.quality];
+          if (this.scene.cylTemplates) this.scene.cylTemplate = this.scene.cylTemplates[this.quality];
+          this.scene.resize();
+        }
+      }
+
       initMobileControls() {
         const zone = this.dom.joystickZone;
         const thumb = this.dom.joystickThumb;
-        let joystickTouchId = null;
-        let originX = 0, originZ = 0;
 
-        const updateJoystick = (clientX, clientY) => {
-          const dx = clientX - originX;
-          const dy = clientY - originZ;
+        // 摇杆几何：小死区 + 单层曲线（触摸端只做这一次映射，起步灵敏、微调线性）
+        const STICK_MAX = 44;      // 最大行程 px（与视觉底座半径匹配）
+        const STICK_DEAD = 7;      // 起步死区 px
+        const FIRE_SLIDE_OUT = 26; // 开火指滑出按钮外沿的容差 px（自然拇指偏移不触发）
+
+        // 动态原点：rest 位置 + 跟随偏移；原点被限制在屏幕左侧操作带内
+        let restLeft = 0, restTop = 0;
+        const readRest = () => {
+          zone.style.transform = '';
+          const r = zone.getBoundingClientRect();
+          restLeft = r.left;
+          restTop = r.top;
+        };
+        readRest();
+
+        const clampOrigin = (x, y) => {
+          const W = window.innerWidth || 390, H = window.innerHeight || 844;
+          const minX = 12, maxX = Math.max(minX + 20, W * 0.45);
+          const minY = Math.min(150, H * 0.35), maxY = H - 12;
+          return [Math.max(minX, Math.min(maxX, x)), Math.max(minY, Math.min(maxY, y))];
+        };
+
+        const applyVec = (dx, dy) => {
           const dist = Math.hypot(dx, dy);
-          const maxDist = 48;
-          const deadzone = 13;
-          const thumbX = Math.cos(Math.atan2(dy, dx)) * Math.min(dist, maxDist);
-          const thumbY = Math.sin(Math.atan2(dy, dx)) * Math.min(dist, maxDist);
-          thumb.style.transform = `translate(${thumbX}px, ${thumbY}px)`;
-
-          if (dist < deadzone) {
-            this.joystickVector.active = false;
+          if (dist < STICK_DEAD) {
             this.joystickVector.x = 0;
             this.joystickVector.z = 0;
-            return;
+            this.joystickVector.active = false;
+            return 0;
           }
-          // Smooth ramp from the deadzone edge instead of an instant jump to full tilt
-          const t = Math.min(1, (dist - deadzone) / (maxDist - deadzone));
-          const mag = t * t * (3 - 2 * t);
+          // 单层曲线：近线性 + 轻微末段增益（旧实现经双重死区+幂次后 24px 推程只剩 ~4% 输出）
+          const t = Math.min(1, (dist - STICK_DEAD) / (STICK_MAX - STICK_DEAD));
+          const mag = t * (0.75 + 0.25 * t);
           this.joystickVector.x = (dx / dist) * mag;
           this.joystickVector.z = (dy / dist) * mag;
           this.joystickVector.active = true;
+          return Math.min(dist, STICK_MAX);
+        };
+
+        const updateJoystick = (clientX, clientY) => {
+          let ox = this.joystickOrigin.x, oy = this.joystickOrigin.y;
+          let dx = clientX - ox, dy = clientY - oy;
+          let dist = Math.hypot(dx, dy);
+          // 原点跟随：超出最大行程时把原点沿拖动方向前移，反向只需回拖一个行程
+          if (dist > STICK_MAX) {
+            const ex = (dx / dist) * (dist - STICK_MAX);
+            const ey = (dy / dist) * (dist - STICK_MAX);
+            const nx = ox + ex, ny = oy + ey;
+            const [cx2, cy2] = clampOrigin(nx, ny);
+            zone.style.transform = `translate(${cx2 - restLeft}px, ${cy2 - restTop}px)`;
+            this.joystickOrigin.x = cx2;
+            this.joystickOrigin.y = cy2;
+            ox = cx2; oy = cy2;
+            dx = clientX - ox; dy = clientY - oy;
+            dist = Math.hypot(dx, dy);
+          }
+          const shown = applyVec(dx, dy);
+          // 摇杆头：钳在行程内；跟手中禁用过渡避免拖影，松手回中恢复 CSS 过渡
+          thumb.style.transition = 'none';
+          const ang = dist > 0 ? Math.atan2(dy, dx) : 0;
+          const tx = dist > 0 ? Math.cos(ang) * shown : 0;
+          const ty = dist > 0 ? Math.sin(ang) * shown : 0;
+          thumb.style.transform = `translate(${tx}px, ${ty}px)`;
         };
 
         zone.addEventListener('touchstart', e => {
           e.preventDefault();
           e.stopPropagation();
-          if (joystickTouchId !== null) return;
+          if (this.joystickTouchId !== null) return;
           const touch = e.changedTouches[0];
-          joystickTouchId = touch.identifier;
-          // Floating origin: use touch point so edge-tap doesn't jump to full speed
-          originX = touch.clientX;
-          originZ = touch.clientY;
+          this.joystickTouchId = touch.identifier;
+          readRest();
+          this.joystickOrigin.x = touch.clientX;
+          this.joystickOrigin.y = touch.clientY;
+          zone.style.transform = '';
+          thumb.style.transition = 'none';
           thumb.style.transform = 'translate(0, 0)';
           this.joystickVector.active = false;
         }, { passive: false });
 
-        window.addEventListener('touchmove', e => {
-          if (joystickTouchId === null) return;
-          for (let i = 0; i < e.changedTouches.length; i++) {
-            const touch = e.changedTouches[i];
-            if (touch.identifier === joystickTouchId) {
-              updateJoystick(touch.clientX, touch.clientY);
-              break;
-            }
-          }
-        }, { passive: true });
-
-        const releaseJoystick = (e) => {
-          if (joystickTouchId === null) return;
-          for (let i = 0; i < e.changedTouches.length; i++) {
-            if (e.changedTouches[i].identifier === joystickTouchId) {
-              joystickTouchId = null;
-              thumb.style.transform = 'translate(0, 0)';
-              this.joystickVector.x = 0;
-              this.joystickVector.z = 0;
-              this.joystickVector.active = false;
-              break;
-            }
-          }
+        // Fire button: touchstart 立即首发；明显滑出热区自动停火（防长按拖移误连发）
+        const fireRect = { x: 0, y: 0, r: 0, vw: 0, vh: 0 };
+        const sampleFireRect = () => {
+          const r = this.dom.btnTouchFire.getBoundingClientRect();
+          fireRect.x = r.left + r.width / 2;
+          fireRect.y = r.top + r.height / 2;
+          fireRect.r = Math.max(r.width, r.height) / 2;
+          fireRect.vw = window.innerWidth || 0;
+          fireRect.vh = window.innerHeight || 0;
         };
-
-        window.addEventListener('touchend', releaseJoystick, { passive: true });
-        window.addEventListener('touchcancel', releaseJoystick, { passive: true });
-
-        // Touch Fire Button (Long press auto-fire, isolated from joystick)
-        this.touchFireId = null;
         this.dom.btnTouchFire.addEventListener('touchstart', e => {
           e.preventDefault();
           e.stopPropagation();
           if (this.touchFireId !== null) return;
-          this.touchFireId = e.changedTouches[0].identifier;
+          const touch = e.changedTouches[0];
+          sampleFireRect();
+          this.touchFireId = touch.identifier;
           this.touchFiring = true;
           this.tryPlayerShoot();
         }, { passive: false });
 
-        const releaseTouchFire = e => {
-          if (this.touchFireId === null) return;
-          if (![...e.changedTouches].some(t => t.identifier === this.touchFireId)) return;
-          this.touchFireId = null;
-          this.touchFiring = false;
-        };
-        this.dom.btnTouchFire.addEventListener('touchend', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          releaseTouchFire(e);
-        }, { passive: false });
+        window.addEventListener('touchmove', e => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+            if (touch.identifier === this.joystickTouchId) {
+              updateJoystick(touch.clientX, touch.clientY);
+            } else if (touch.identifier === this.touchFireId) {
+              // 转屏/布局变化后热区过期：视口尺寸变了就重采样一次
+              if ((window.innerWidth || 0) !== fireRect.vw || (window.innerHeight || 0) !== fireRect.vh) {
+                sampleFireRect();
+              }
+              // 开火指明显滑离按钮热区：停止连发，需重新按下才能继续
+              const d = Math.hypot(touch.clientX - fireRect.x, touch.clientY - fireRect.y);
+              if (d > fireRect.r + FIRE_SLIDE_OUT) this.releaseTouchFire();
+            }
+          }
+        }, { passive: true });
 
-        this.dom.btnTouchFire.addEventListener('touchcancel', releaseTouchFire);
+        // 统一在 window 收尾：任何 touchend/cancel 路径都能释放对应所有权
+        const releaseMatched = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const id = e.changedTouches[i].identifier;
+            if (id === this.joystickTouchId) this.releaseJoystick();
+            if (id === this.touchFireId) this.releaseTouchFire();
+          }
+        };
+        window.addEventListener('touchend', releaseMatched, { passive: true });
+        window.addEventListener('touchcancel', releaseMatched, { passive: true });
 
         this.dom.btnTouchView.addEventListener('touchstart', e => {
           e.preventDefault();
@@ -3082,6 +3314,7 @@
 
       togglePause() {
         if (this.state === 'PLAYING') {
+          this.resetInputs(); // 暂停即释放全部输入，恢复后需重新按压
           this.state = 'PAUSED';
           this.dom.modalPause.classList.add('active');
           this.dom.btnPauseToggle.textContent = '▶️';
@@ -3093,6 +3326,7 @@
       resumeGame() {
         if (this.scene.failed) return; // rendering is unavailable; keep the game frozen
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        sound.init(); // 用户手势内同步解锁音频（iOS 需手势内 resume）
         this.state = 'PLAYING';
         this.dom.btnPauseToggle.textContent = '⏸️';
         this.dom.modalPause.classList.remove('active');
@@ -3109,7 +3343,8 @@
         this.currentStageIdx = idx;
         const cfg = STAGE_CONFIGS[idx];
 
-        // Close all modals
+        // Close all modals + release every input (new stage must start clean)
+        this.resetInputs();
         document.querySelectorAll('.overlay-modal').forEach(m => m.classList.remove('active'));
         // Drop button focus so Enter/Space during combat can't re-trigger a modal button
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -3147,6 +3382,8 @@
         this.enemies = [];
         this.drones = [];
         this.spawnWarnings = [];
+        this.scene.disposeBatch(this.staticGround);
+        this.scene.disposeBatch(this.staticTiles);
         this.staticGround = null;
         this.staticTiles = null;
         this.staticTilesDirty = true;
@@ -3347,12 +3584,12 @@
         ));
         this.scene.pointLight.pos = [p.x + Math.sin(rad) * flashDist, 0.6, p.z + Math.cos(rad) * flashDist];
         this.scene.pointLight.intensity = Math.max(this.scene.pointLight.intensity, 1.0);
-        haptic(12);
+        haptic('fire', 12, 90);
       }
 
       spawnExplosion(x, y, z, isBig = false, color = [1, 0.5, 0.1, 1]) {
         sound.playExplosion(isBig);
-        haptic(isBig ? [30, 40, 55] : 18);
+        haptic(isBig ? 'boomBig' : 'boom', isBig ? [30, 40, 55] : 18, 150);
         this.shake = Math.min(this.shake + (isBig ? 0.45 : 0.18), 0.8);
         this.scene.pointLight.pos = [x, y + 1.2, z];
         this.scene.pointLight.intensity = isBig ? 3.0 : 1.6;
@@ -3383,8 +3620,8 @@
           this.particles.push(p);
         }
 
-        if (this.particles.length > 180) {
-          this.particles.splice(0, this.particles.length - 180);
+        if (this.particles.length > this.particleCap()) {
+          this.particles.splice(0, this.particles.length - this.particleCap());
         }
       }
 
@@ -3427,6 +3664,7 @@
         this.player.hp -= bullet.damage;
         this.player.hitFlash = 1.0;
         sound.playHit(false);
+        haptic('hit', 25, 250); // 玩家实际受击才给一次明确反馈
 
         if (this.player.hp <= 0) {
           this.player.dead = true;
@@ -3452,6 +3690,7 @@
       collectPowerup(p) {
         p.dead = true;
         sound.playPowerup();
+        haptic('pickup', 8, 150); // 轻反馈
         this.score += 500;
         this.showScorePop(p.x, p.z, '+500 道具', '#7dd3fc');
 
@@ -3567,6 +3806,7 @@
       }
 
       triggerStageClear() {
+        this.resetInputs();
         this.state = 'CLEARED';
         this.dom.btnPauseToggle.textContent = '⏸️';
         this.dom.bossContainer.classList.remove('active');
@@ -3589,6 +3829,7 @@
       }
 
       triggerVictoryAll() {
+        this.resetInputs();
         this.state = 'VICTORY';
         this.dom.btnPauseToggle.textContent = '⏸️';
         this.dom.bossContainer.classList.remove('active');
@@ -3601,6 +3842,7 @@
       }
 
       triggerGameOver(reason) {
+        this.resetInputs();
         this.state = 'GAMEOVER';
         this.dom.btnPauseToggle.textContent = '⏸️';
         this.dom.bossContainer.classList.remove('active');
@@ -3814,9 +4056,12 @@
               entity.z = halfZ;
             } else {
               if (entity.vz) entity.vz = 0;
-              // 4. Corner nudge: both axes blocked -> try small perpendicular offsets
-              if (!movedX) {
-                const nudges = [[0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]];
+              // 4. Corner nudge: only for DIAGONAL input jammed into a corner, and the
+              // step is capped by this frame's move distance. （旧实现直墙顶死时也每帧
+              // 横向 +0.12，累积成明显的贴墙漂移。）
+              if (!movedX && dirX !== 0 && dirZ !== 0) {
+                const nudge = Math.min(0.12, Math.abs(dist));
+                const nudges = [[nudge, 0], [-nudge, 0], [0, nudge], [0, -nudge]];
                 for (const [nx, nz] of nudges) {
                   if (!this.checkTileCollision(origX + nx, origZ + nz, radius)) {
                     entity.x = origX + nx;
@@ -4027,6 +4272,9 @@
           this._rafId = null;
           if (this._loopPaused) return;
           try {
+            // 真实帧间隔喂给画质监测（dt 被钳到 0.1，无法反映真实掉帧；
+            // >250ms 的恢复帧由 qualityMonitor 内部丢弃）
+            if (this.state === 'PLAYING') this.qualityMonitor(time - this._lastFrameTime);
             const dt = Math.max(0, Math.min((time - this._lastFrameTime) / 1000, 0.1));
             this._lastFrameTime = time;
 
@@ -4113,7 +4361,10 @@
 
           // Get Input Vector from Continuous Joystick or Keyboard (W:Up/-Z, S:Down/+Z, A:Left/-X, D:Right/+X)
           let inputX = 0, inputZ = 0;
-          if (this.joystickVector && this.joystickVector.active) {
+          const usingStick = !!(this.joystickVector && this.joystickVector.active);
+          if (usingStick) {
+            // 触控端已在摇杆处完成单层曲线映射，这里直接使用（旧的双重死区+幂次会把
+            // 24px 推程压到 ~4% 输出，是「明明推了却几乎不动」的主因）
             inputX = this.joystickVector.x;
             inputZ = this.joystickVector.z;
           } else {
@@ -4129,14 +4380,16 @@
             }
           }
 
-          // Fine-control curve: small stick = slow precise move (pow 1.5 tames full-tilt jump)
-          const inputMag = Math.hypot(inputX, inputZ);
-          if (inputMag > 0.001) {
-            const deadzone = 0.08;
-            const mag = Math.max(0, (inputMag - deadzone) / (1 - deadzone));
-            const curved = Math.pow(Math.min(1, mag), 1.5);
-            inputX = (inputX / inputMag) * curved;
-            inputZ = (inputZ / inputMag) * curved;
+          // Fine-control curve applies to KEYBOARD only (stick curve done at the source)
+          if (!usingStick) {
+            const inputMag = Math.hypot(inputX, inputZ);
+            if (inputMag > 0.001) {
+              const deadzone = 0.08;
+              const mag = Math.max(0, (inputMag - deadzone) / (1 - deadzone));
+              const curved = Math.pow(Math.min(1, mag), 1.5);
+              inputX = (inputX / inputMag) * curved;
+              inputZ = (inputZ / inputMag) * curved;
+            }
           }
 
           const boostMult = this.player.speedBoostTime > 0 ? 1.15 : 1.0;
@@ -4146,13 +4399,14 @@
           if (inputX !== 0 || inputZ !== 0) {
             const targetAngle = Math.atan2(inputX, inputZ);
             // Frame-rate independent smoothing (stable on 60/120Hz)
-            const turnF = 1 - Math.exp(-11 * dt);
+            // 触控端用更快的转向/加速收敛（拇指行程有限，需要更跟手）；键盘手感保持不变
+            const turnF = 1 - Math.exp(-(usingStick ? 15 : 11) * dt);
             const turretF = 1 - Math.exp(-22 * dt);
             this.player.angle = this.lerpAngle(this.player.angle, targetAngle, turnF);
             this.player.turretAngle = this.lerpAngle(this.player.turretAngle, this.player.angle, turretF);
 
             // Weighted but responsive: faster converge, hard speed cap
-            const accel = 16.0;
+            const accel = usingStick ? 21 : 16.0;
             const aF = 1 - Math.exp(-accel * dt);
             this.player.vx += (inputX * maxSpeed - this.player.vx) * aF;
             this.player.vz += (inputZ * maxSpeed - this.player.vz) * aF;
@@ -4162,6 +4416,7 @@
               this.player.vz = this.player.vz / vMag * maxSpeed * 1.05;
             }
           } else {
+            this.player.stuckTimer = 0; // 松杆即清卡角计时（下按压重新计）
             // Firm stop without sliding (frame-rate independent)
             const friction = 32.0;
             const fF = 1 - Math.exp(-friction * dt);
@@ -4184,11 +4439,13 @@
               this.player.stuckTimer = (this.player.stuckTimer || 0) + dt;
               if (this.player.stuckTimer > 0.25) {
                 // Wall-slide assist: try perpendicular slide to escape corner
+                // 半径与真实碰撞半径一致（旧值 0.32 偏小，会把车体推进墙体间隙）
+                const escR = this.player.collisionRadius || this.player.size * 0.36;
                 const perpX = -dirZ, perpZ = dirX;
                 const tryX = px + perpX * curSpd * dt;
                 const tryZ = pz + perpZ * curSpd * dt;
-                if (!this.checkTileCollision(tryX, pz, 0.32)) this.player.x = tryX;
-                else if (!this.checkTileCollision(px, tryZ, 0.32)) this.player.z = tryZ;
+                if (!this.checkTileCollision(tryX, pz, escR)) this.player.x = tryX;
+                else if (!this.checkTileCollision(px, tryZ, escR)) this.player.z = tryZ;
                 this.player.stuckTimer = 0;
               }
             } else {
@@ -4330,15 +4587,21 @@
         // Update Bullets (with Missile Tracking + lightweight trails)
         this.bullets.forEach(b => {
           if (!b.dead) {
-            b.update(dt, this.enemies);
+            // 连续碰撞：大步长帧（低帧率 × 高弹速）按 ≤0.4 格细分推进并逐段判撞，
+            // 杜绝「视觉上在开火、子弹却整格跳过前方砖墙」的低帧率穿墙。
+            const stepDist = Math.hypot(b.vx, b.vz) * dt;
+            const steps = Math.min(6, Math.max(1, Math.ceil(stepDist / 0.4)));
+            for (let s = 0; s < steps && !b.dead; s++) {
+              b.update(dt / steps, this.enemies);
+              this.handleBulletCollisions(b);
+            }
             // Energy trail for special ammo only (cheap, capped)
-            if ((b.type === 'missile' || b.type === 'laser' || b.type === 'plasma') && Math.random() < 0.35 && this.particles.length < 200) {
+            if (!b.dead && (b.type === 'missile' || b.type === 'laser' || b.type === 'plasma') && Math.random() < 0.35 && this.particles.length < 200) {
               const t = new Particle(b.x, b.y, b.z, b.type === 'laser' || b.type === 'plasma' ? [0.4, 0.85, 1, 0.9] : [1, 0.5, 0.2, 0.9], 0.08, 0.4, 0.8);
               t.vx *= 0.1; t.vz *= 0.1; t.vy = 0.3;
               t.maxLife = 0.3; t.life = 0.3;
               this.particles.push(t);
             }
-            this.handleBulletCollisions(b);
           }
         });
 
@@ -4354,9 +4617,10 @@
           this.enemies = this.enemies.filter(e => !e.dead);
         }
 
-        // Global particle safety cap (independent of explosion bursts)
-        if (this.particles.length > 240) {
-          this.particles.splice(0, this.particles.length - 240);
+        // Global particle safety cap（随画质分级收紧：240/160/96）
+        const pCap = this.particleCap();
+        if (this.particles.length > pCap) {
+          this.particles.splice(0, this.particles.length - pCap);
         }
 
         // Global bullet safety cap: gatling + drones + boss spreads can stack up,
@@ -4384,22 +4648,15 @@
         const targetX = this.player ? this.player.x : 7.5;
         const targetZ = this.player ? this.player.z : 7.5;
 
-        // Camera Shake Offset
-        const sx = (Math.random() - 0.5) * this.shake * 0.4;
-        const sy = (Math.random() - 0.5) * this.shake * 0.4;
-        const sz = (Math.random() - 0.5) * this.shake * 0.4;
+        // Camera Shake Offset（移动端降档到 55% 防晕屏；偏好减少动效时完全关闭）
+        const shakeScale = this._reducedMotion ? 0 : (this.isMobileUI ? 0.55 : 1.0);
+        const sx = (Math.random() - 0.5) * this.shake * 0.4 * shakeScale;
+        const sy = (Math.random() - 0.5) * this.shake * 0.4 * shakeScale;
+        const sz = (Math.random() - 0.5) * this.shake * 0.4 * shakeScale;
         if (this.shake > 0.01) this.shake *= Math.pow(0.88, dt * 60); else this.shake = 0;
 
-        const isMobile = (this.scene.aspect || 1.0) < 1.05 || window.innerWidth <= 768;
-
-        // 竖屏/窄视口专用：按「希望看到的战场宽度」反推垂直 FOV。
-        // 否则宽高比 < 1 时水平视野被放大数倍，地图只占屏幕一半、右侧露出黑色虚空。
-        const fitFov = (distance, targetWidth, maxFov) => {
-          const aspect = this.scene.aspect || 1;
-          const hHalf = Math.atan((targetWidth / 2) / Math.max(1, distance));
-          const vHalf = Math.atan(Math.tan(hHalf) * aspect);
-          return Math.max(22, Math.min(maxFov, 2 * vHalf * 180 / Math.PI));
-        };
+        // 移动端判定统一走 isMobileUI（pointer:coarse 能力优先，横屏手机不再误用桌面构图）
+        const isMobile = this.isMobileUI;
         const narrowView = (this.scene.aspect || 1) < 1.05;
 
         if (this.state === 'START') {
@@ -4410,7 +4667,7 @@
           const eye = [mc + Math.cos(t) * orbitR, isMobile ? 14.0 : 18.0, mc + Math.sin(t) * orbitR];
           const center = [mc, 0.5, mc];
           const orbitDist = Math.hypot((isMobile ? 14.0 : 18.0) - 0.5, orbitR);
-          const orbitFov = narrowView ? fitFov(orbitDist, MAP_SIZE + 3, 60) : (isMobile ? 58 : 50);
+          const orbitFov = narrowView ? this.computeFitFov(orbitDist, MAP_SIZE * 1.1, 60) : (isMobile ? 58 : 50);
           sc.setCamera(eye, center, [0, 1, 0], orbitFov);
         } else if (this.viewMode === 0) {
           // Isometric 3D (Classic Elevated Angled View - Dynamically Scaled for Mobile)
@@ -4420,7 +4677,12 @@
           const eye = [targetX + sx, camHeight + sy, targetZ + camDist + sz];
           const center = [targetX + sx, 0.5 + sy, targetZ + (isMobile ? 0.0 : 1.0) + sz];
           const camDistance = Math.hypot(camHeight - 0.5, camDist);
-          const fov = narrowView ? fitFov(camDistance, MAP_SIZE + 2.5, 62) : (isMobile ? 56 : 48);
+          // 竖屏看「玩家周边可操作范围」（约 8.5 格宽），触屏横屏看宽战场（约 14 格），
+          // 桌面保持固定 FOV 不回归
+          let fov;
+          if (narrowView) fov = this.computeFitFov(camDistance, 8.5, 62);
+          else if (isMobile) fov = this.computeFitFov(camDistance, 14, 62);
+          else fov = 48;
           sc.setCamera(eye, center, [0, 1, 0], fov);
         } else if (this.viewMode === 1) {
           // Third-Person Chase Cam
@@ -4433,15 +4695,17 @@
           ];
           const center = [targetX + sx, 0.8 + sy, targetZ + sz];
           const chaseDist = Math.hypot(height - 0.8, dist);
-          const chaseFov = narrowView ? fitFov(chaseDist, 13, 62) : 55;
+          const chaseFov = narrowView ? this.computeFitFov(chaseDist, 13, 62) : 55;
           sc.setCamera(eye, center, [0, 1, 0], chaseFov);
         } else {
           // TopDown 3D View (whole-arena tactical framing)
-          const topHeight = isMobile ? 22.0 : 29.0;
+          // 竖屏需要更高机位才能同时装下 21×21 全图（双轴约束），横屏/桌面按需收紧；
+          // 极窄屏（aspect<0.45）再抬机位，避免 FOV 上限钳制后左右裁掉半格
+          const topHeight = narrowView ? ((this.scene.aspect || 1) < 0.45 ? 46.0 : 40.0) : (isMobile ? 26.0 : 29.0);
           const mc2 = MAP_SIZE / 2;
           const eye = [mc2 + sx, topHeight + sy, mc2 + 0.001 + sz];
           const center = [mc2 + sx, 0.0 + sy, mc2 + sz];
-          const topFov = narrowView ? fitFov(topHeight, MAP_SIZE + 2, 60) : (isMobile ? 54 : 44);
+          const topFov = this.computeFitFovBoth(topHeight, MAP_SIZE + 2, MAP_SIZE + 2, 70);
           sc.setCamera(eye, center, [0, 0, -1], topFov);
         }
 
@@ -4483,11 +4747,11 @@
         // Every part is CPU-baked into the shared dynamic batch: one rotated group
         // per hull-frame (tracks/wheels/hull/lamps) + one per turret-frame
         // (turret/barrel/gun), so a whole tank costs ZERO extra draw calls.
-        const renderTank = (tank) => {
+        const renderTank = (tank, nowMs) => {
           if (tank.dead) return;
 
           const S = tank.size;                 // hull half-width scale
-          const now = performance.now();
+          const now = nowMs;                   // 每帧统一取一次时间（避免 6 辆坦克各查一次）
           const isBoss = tank.isBoss;
           const isHeavy = tank.type === 'heavy';
 
@@ -4622,8 +4886,9 @@
           }
         };
 
-        if (this.player) renderTank(this.player);
-        this.enemies.forEach(e => renderTank(e));
+        const nowMs = performance.now();
+        if (this.player) renderTank(this.player, nowMs);
+        this.enemies.forEach(e => renderTank(e, nowMs));
 
         // 5.5 Draw Escort Drones — baked into the dynamic batch
         if (this.drones && this.drones.length > 0) {
@@ -4663,7 +4928,7 @@
 
         // Spawn-warning pulses (translucent red pillars, batched too)
         this.spawnWarnings.forEach(w => {
-          const pulse = 0.55 + Math.sin(performance.now() * 0.02) * 0.35;
+          const pulse = 0.55 + Math.sin(nowMs * 0.02) * 0.35;
           const a = 0.35 + pulse * 0.25;
           sc.queueDynamicBox(w.x, 0.5, w.z, 0.9, 1.0 + pulse * 0.4, 0.9, [1.0, 0.25, 0.2, a]);
         });
@@ -4716,7 +4981,10 @@
         boxes.push({ x: mc, y: 0.22, z: MAP_SIZE, sx: MAP_SIZE + 0.6, sy: 0.44, sz: 0.24, r: rail[0], g: rail[1], b: rail[2], a: 0.9 });
         boxes.push({ x: 0, y: 0.22, z: mc, sx: 0.24, sy: 0.44, sz: MAP_SIZE + 0.6, r: rail[0], g: rail[1], b: rail[2], a: 0.9 });
         boxes.push({ x: MAP_SIZE, y: 0.22, z: mc, sx: 0.24, sy: 0.44, sz: MAP_SIZE + 0.6, r: rail[0], g: rail[1], b: rail[2], a: 0.9 });
-        this.staticGround = this.scene.buildBatchVBO(boxes);
+        const newBatch = this.scene.buildBatchVBO(boxes);
+        const old = this.staticGround;
+        this.staticGround = newBatch;
+        if (old && old !== newBatch) this.scene.disposeBatch(old);
       }
 
       rebuildStaticTiles() {
@@ -4754,8 +5022,11 @@
             }
           }
         }
-        this.staticTiles = this.scene.buildBatchVBO(boxes);
+        const newBatch = this.scene.buildBatchVBO(boxes);
+        const old = this.staticTiles;
+        this.staticTiles = newBatch;
         this.staticTilesDirty = false;
+        if (old && old !== newBatch) this.scene.disposeBatch(old);
       }
     }
 
