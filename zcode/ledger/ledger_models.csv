@@ -388,5 +388,5 @@ date,model_id,requests,total_tokens
 2026-12-15,group/glm,364,68665009
 2026-12-15,codex/gpt-6.3-astra,182,21160578
 2026-12-15,codex/gpt-6.2-sol,12,280392
-2026-12-16,group/glm,141,22619506
-2026-12-16,codex/gpt-6.3-astra,22,703080
+2026-12-16,group/glm,496,109175694
+2026-12-16,codex/gpt-6.3-astra,124,6162919
