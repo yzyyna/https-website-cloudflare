@@ -390,6 +390,6 @@ date,model_id,requests,total_tokens
 2026-12-15,codex/gpt-6.2-sol,12,280392
 2026-12-16,group/glm,496,109175694
 2026-12-16,codex/gpt-6.3-astra,124,6162919
-2026-12-17,group/glm,40,7131341
-2026-12-17,codex/gpt-6.3-astra,33,924765
-2026-12-17,codex/gpt-6.2-sol,5,701109
+2026-12-17,group/glm,278,53035655
+2026-12-17,codex/gpt-6.2-sol,103,9639585
+2026-12-17,codex/gpt-6.3-astra,149,6958615
