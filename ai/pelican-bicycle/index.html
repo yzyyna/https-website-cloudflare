@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="鹈鹕踩单车">
-<title>鹈鹕踩单车 · 七版同题对标</title>
+<title>鹈鹕踩单车 · 八版同题对标</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a1020'/><circle cx='11' cy='22' r='5' fill='none' stroke='%23ffb454' stroke-width='2'/><circle cx='23' cy='22' r='5' fill='none' stroke='%23ffb454' stroke-width='2'/><path d='M11 22l4-7h6' fill='none' stroke='%2346e8ff' stroke-width='2' stroke-linecap='round'/></svg>">
 <style>
 :root {
@@ -357,13 +357,13 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
       <span>返回项目集首页</span>
     </a>
   </div>
-  <div class="badge">AI BENCHMARK · 同题七版</div>
+  <div class="badge">AI BENCHMARK · 同题八版</div>
   <h1>鹈鹕踩单车 <span class="thin">/ Pelican on a Bicycle</span></h1>
   <p class="sub">
-    同一段提示词，七个模型各自写一个单文件、零外链的页面。逐版切换查看，盲评打分，再揭晓谁画得最像在骑车。
+    同一段提示词，八个模型各自写一个单文件、零外链的页面。逐版切换查看，盲评打分，再揭晓谁画得最像在骑车。
   </p>
   <details class="prompt-box">
-    <summary>查看给七个模型的原始提示词</summary>
+    <summary>查看给八个模型的原始提示词</summary>
     <pre id="promptText">请写一个单文件、自包含、双击即可离线运行的 HTML 页面，主题是「一只鹈鹕骑自行车」，把完整代码写入仓库文件。
 
 硬性要求：
@@ -429,20 +429,20 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
 </section>
 
 <div class="masked" id="masked">
-  当前是盲评模式，七个版本以 <strong>A–G</strong> 匿名展示，位置每次重置都是随机固定顺序，
+  当前是盲评模式，八个版本以 <strong>A–H</strong> 匿名展示，位置每次重置都是随机固定顺序，
   避免「点第一个」的偏差。给任意版本打分后切到「署名模式」，即可看到模型名和完整对照表。
 </div>
 
 <footer>
-  七个页面均为各模型独立产出的单文件实现，零 CDN、零外链。体积与行数由生成时自动统计。<br>
-  切换快捷键：<code>1</code>–<code>7</code> 选版本 · <code>←</code> <code>→</code> 上下一个 · <code>F</code> 全屏
+  八个页面均为各模型独立产出的单文件实现，零 CDN、零外链。体积与行数由生成时自动统计。<br>
+  切换快捷键：<code>1</code>–<code>8</code> 选版本 · <code>←</code> <code>→</code> 上下一个 · <code>F</code> 全屏
 </footer>
 
 <script>
 (function () {
   "use strict";
 
-  /* 七版元信息：体积、行数、技术取向与自评由生成流程自动采集后写入 */
+  /* 八版元信息：体积、行数、技术取向与自评由生成流程自动采集后写入 */
   var VERSIONS = [
     {
       key: "glm", name: "GLM", model: "magpie/group/glm", dir: "glm",
@@ -456,7 +456,7 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
       bytes: 34127, lines: 789,
       tech: "Canvas 2D 骨骼动画 + 值噪声地形",
       features: ["程序化骨骼动画", "值噪声地形", "多层视差", "昼夜切换", "车铃合成"],
-      note: "七版里体积最小；首轮车辆朝向与地面求解有缺陷，已由 Kimi 自行修复（正坐、轮着地、镜头居中）。"
+      note: "骨骼动画 + 值噪声地形，动效流畅；首轮车辆朝向与地面求解有缺陷，已由 Kimi 自行修复（正坐、轮着地、镜头居中）。"
     },
     {
       key: "step", name: "Step", model: "magpie/group/step", dir: "step",
@@ -477,7 +477,7 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
       bytes: 76759, lines: 2326,
       tech: "Canvas 2D + 内联 SVG 图标",
       features: ["雨雪天气", "昼夜切换", "坡度变化", "车铃合成", "视角切换"],
-      note: "七版里行数最多；桌面/窄屏渲染、键盘与按钮交互、Canvas 与音频降级均经 headless 实跑。"
+      note: "八版里行数最多；桌面/窄屏渲染、键盘与按钮交互、Canvas 与音频降级均经 headless 实跑。"
     },
     {
       key: "gemini", name: "Gemini 3.8 Flash", model: "magpie/antigravity/gemini-3.8-flash",
@@ -492,11 +492,18 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
       tech: "纯 SVG 矢量海景 + 双骨 IK",
       features: ["SVG 全矢量场景", "双骨 IK 蹬踏", "日落昼夜切换", "投喂小鱼吞咽", "车铃音效", "速度滑块"],
       note: "2026-12-18 由用户提供的 Gemini Hydrogen 产出原样收录：海边栈道场景；移动端安全区与 44px 触控目标未完全达标题设。"
+    },
+    {
+      key: "spark", name: "Spark 1.3", model: "spark-1.3（外部收录）",
+      dir: "spark-1.3", bytes: 30990, lines: 644,
+      tech: "纯 SVG 插画 + 融化物理玩法",
+      features: ["黄油醍醐会融化", "三档速度+滑杆", "车铃 Web Audio", "键盘骑行", "深浅色自适应", "本页一键下载"],
+      note: "把「醍醐」字面理解成黄油，踩太快会化、停下凉快再凝固；原样收录（含 Google Fonts 外链，离线降级系统字体）。"
     }
   ];
 
   var STORE_KEY = "pelican-bicycle:state:v1";
-  var LETTERS = "ABCDEFG";
+  var LETTERS = "ABCDEFGH";
 
   var els = {
     tabs: document.getElementById("tabs"),
@@ -658,7 +665,7 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
         '<span class="stars">' + stars + "</span></div>";
     }).join("");
     var rated = Object.keys(state.ratings).length;
-    els.rateHint.textContent = "已评 " + rated + "/7，记录只存在本机浏览器。";
+    els.rateHint.textContent = "已评 " + rated + "/8，记录只存在本机浏览器。";
   }
 
   function renderRank() {

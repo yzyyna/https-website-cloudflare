@@ -6,7 +6,7 @@
 
 - 双击本目录 `index.html`（推荐，纯 `file://` 也能跑）。
 - 或从根门户卡片「鹈鹕踩单车 · 七版同题对标」进入。
-- 各版本也可单独双击：`glm/index.html`、`kimi/index.html`、`step/index.html`、`minimax/index.html`、`deepseek/index.html`、`gemini-3.8-flash/index.html`、`gemini-hydrogen/index.html`。
+- 各版本也可单独双击：`glm/index.html`、`kimi/index.html`、`step/index.html`、`minimax/index.html`、`deepseek/index.html`、`gemini-3.8-flash/index.html`、`gemini-hydrogen/index.html`、`spark-1.3/index.html`。
 
 ## 版本与模型
 
@@ -19,6 +19,7 @@
 | DeepSeek | `magpie/group/deepseek` | `deepseek/` |
 | Gemini 3.8 Flash | `magpie/antigravity/gemini-3.8-flash` | `gemini-3.8-flash/` |
 | Gemini Hydrogen | `gemini-hydrogen`（外部收录，原样保留） | `gemini-hydrogen/` |
+| Spark 1.3 | `spark-1.3`（外部收录，原样保留） | `spark-1.3/` |
 
 各模型使用自身默认推理档位，未做人为加压或减配。
 
@@ -39,8 +40,8 @@
 
 ## 入口页功能
 
-- **切换查看**：顶部标签 / 快捷键 `1`–`7`、`←` `→` 切换，hash 路由（`#glm` 刷新不丢）。
-- **盲评模式**：七个版本以 A–G 匿名展示，顺序按随机种子固定，避免位置偏差；给任意版本打分后点「署名模式」或直接切换即可揭晓。
+- **切换查看**：顶部标签 / 快捷键 `1`–`8`、`←` `→` 切换，hash 路由（`#glm` 刷新不丢）。
+- **盲评模式**：八个版本以 A–H 匿名展示，顺序按随机种子固定，避免位置偏差；给任意版本打分后点「署名模式」或直接切换即可揭晓。
 - **我的评分**：1–5 星，记录在本机 localStorage（键 `pelican-bicycle:state:v1`），不上传、不跨设备。
 - **桌面 / 手机**：预览区可切换 400px 手机宽度，检查各版响应式实现。
 - **全屏 / 新窗口**：`F` 键或按钮进入全屏；新窗口直接打开该版原始页面。
@@ -61,6 +62,7 @@
 ## 增补记录
 
 - 2026-12-18：增补第 7 版 `gemini-hydrogen/` —— Gemini Hydrogen 生成的海边栈道场景（纯 SVG 矢量 + 双骨 IK 蹬踏 + 投喂吞咽互动），由用户直接提供、逐字节原样收录；聚合页盲评同步扩展为 A–G 七版，前六版样本仍保持冻结。
+- 2026-12-18：增补第 8 版 `spark-1.3/` —— Spark 1.3 生成的「醍醐」黄油骑行页（把醍醐字面理解成黄油，踩太快会融化、凉快后再凝固），逐字节原样收录；盲评扩展为 A–H 八版。**注意**：该产出含 3 行 Google Fonts 外链，与项目零外链约束不符，为保持对标公平按原样保留（离线时自动降级系统字体）；如需删除外链请另行确认。
 
 ## 已知限制
 

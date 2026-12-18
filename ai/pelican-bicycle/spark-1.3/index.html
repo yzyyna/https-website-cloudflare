@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>醍醐踩单车</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --page: #e9f4ef;
+        --ink: #17352f;
+        --muted: #52706a;
+        --panel: #ffffff;
+        --line: #cfe3da;
+        --accent: #e4572e;
+        --accent-ink: #ffffff;
+        --teal: #14707a;
+        --butter: #ffd94d;
+        --sky-top: #a8e0ec;
+        --sky-bottom: #e6f6ec;
+        --hill-far: #9fd3ae;
+        --hill-near: #62b57e;
+        --road: #3d4a4a;
+        --road-line: #f6e8b1;
+        --cloud: #ffffff;
+        --sun: #ffcf4d;
+        --tree: #2e7d5b;
+        --trunk: #7a5230;
+        --shadow: rgba(23, 53, 47, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0e1c22;
+          --ink: #e8f3ef;
+          --muted: #9db8b1;
+          --panel: #16282f;
+          --line: #27414a;
+          --accent: #ff7a4d;
+          --accent-ink: #1d120b;
+          --teal: #4fc3cf;
+          --sky-top: #12283d;
+          --sky-bottom: #1d4356;
+          --hill-far: #24503f;
+          --hill-near: #1a3d31;
+          --road: #22303a;
+          --road-line: #d9c98a;
+          --cloud: #33505f;
+          --sun: #f2ead2;
+          --tree: #2b6b52;
+          --trunk: #5d4128;
+          --shadow: rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--page);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+        padding: 20px 16px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .wrap { max-width: 1060px; margin: 0 auto; }
+      header {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        gap: 16px; flex-wrap: wrap; margin: 6px 2px 16px;
+      }
+      h1 {
+        font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: clamp(38px, 7vw, 64px);
+        line-height: 1.05; margin: 0; font-weight: 400; letter-spacing: 0.02em;
+      }
+      h1 .hl { color: var(--accent); }
+      .tagline { margin: 8px 0 0; color: var(--muted); font-size: clamp(15px, 2.4vw, 18px); }
+      .download {
+        min-height: 44px; padding: 10px 18px; border-radius: 999px;
+        border: 2px solid var(--ink); background: var(--butter); color: #17352f;
+        font: inherit; font-weight: 700; cursor: pointer;
+        box-shadow: 0 3px 0 var(--ink);
+      }
+      .download:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+      .scene {
+        border: 2px solid var(--line); border-radius: 26px; overflow: hidden;
+        box-shadow: 0 18px 40px var(--shadow); background: var(--sky-bottom);
+      }
+      .scene svg { display: block; width: 100%; height: auto; }
+
+      .panel {
+        margin-top: 16px; background: var(--panel); border: 2px solid var(--line);
+        border-radius: 22px; padding: 18px;
+        display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px;
+      }
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .stat { text-align: center; padding: 10px 4px; border-radius: 16px; background: var(--page); }
+      .stat .num { font-size: clamp(24px, 4.5vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+      .stat .unit { font-size: 13px; color: var(--muted); font-weight: 600; }
+      .stat .label { margin-top: 2px; font-size: 13px; color: var(--muted); }
+      .melt { margin-top: 14px; }
+      .melt-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+      .melt-head span:last-child { color: var(--accent); font-variant-numeric: tabular-nums; }
+      .bar { height: 14px; border-radius: 999px; background: var(--page); border: 1px solid var(--line); overflow: hidden; }
+      .bar-fill {
+        height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, var(--butter), #ff9d3c, var(--accent));
+        transition: width 0.25s linear;
+      }
+      .status { margin: 12px 2px 0; font-size: 16px; min-height: 24px; }
+      .status b { color: var(--accent); }
+
+      .controls { display: flex; flex-direction: column; gap: 12px; }
+      .btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .btn {
+        min-height: 52px; padding: 10px 6px; border-radius: 16px; cursor: pointer;
+        border: 2px solid var(--line); background: var(--page); color: var(--ink);
+        font: inherit; font-weight: 700; font-size: 16px;
+      }
+      .btn:hover { border-color: var(--teal); }
+      .btn:active { transform: translateY(1px); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.bell { background: var(--butter); border-color: #e3b93c; color: #17352f; }
+      .slider-row { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; color: var(--muted); }
+      input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--accent); cursor: pointer; }
+      .hint { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+      kbd {
+        font-family: inherit; background: var(--page); border: 1px solid var(--line);
+        border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font-size: 12px;
+      }
+      footer { margin: 16px 4px 0; color: var(--muted); font-size: 14px; text-align: center; }
+
+      /* SVG scene paint */
+      .sky-top { stop-color: var(--sky-top); }
+      .sky-bottom { stop-color: var(--sky-bottom); }
+      .hill-far { fill: var(--hill-far); }
+      .hill-near { fill: var(--hill-near); }
+      .road { fill: var(--road); }
+      .road-line { fill: var(--road-line); }
+      .cloud { fill: var(--cloud); opacity: 0.92; }
+      .sun { fill: var(--sun); }
+      .tree-top { fill: var(--tree); }
+      .trunk { fill: var(--trunk); }
+      .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+      @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.12); } }
+      .drip { opacity: 0; }
+      .scene.melting .drip { opacity: 1; animation: dripfall 0.9s ease-in infinite; }
+      .scene.melting .drip.d2 { animation-delay: 0.45s; }
+      @keyframes dripfall {
+        0% { transform: translateY(0); opacity: 0; }
+        25% { opacity: 1; }
+        100% { transform: translateY(46px); opacity: 0; }
+      }
+      #bellText { opacity: 0; font-family: "ZCOOL KuaiLe", "PingFang SC", sans-serif; }
+      #bellText.ring { animation: ringpop 1.1s ease-out; }
+      @keyframes ringpop {
+        0% { opacity: 0; transform: translateY(8px) rotate(-4deg); }
+        20% { opacity: 1; transform: translateY(0) rotate(3deg); }
+        70% { opacity: 1; }
+        100% { opacity: 0; transform: translateY(-14px) rotate(-2deg); }
+      }
+      @media (max-width: 720px) {
+        .panel { grid-template-columns: 1fr; }
+        .btn-row { grid-template-columns: repeat(2, 1fr); }
+        header { align-items: flex-start; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .eye, .scene.melting .drip { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>醍醐<span class="hl">踩单车</span></h1>
+          <p class="tagline">越踩越丝滑，踩太快会化。风里带着一股奶香味。</p>
+        </div>
+        <button class="download" id="downloadBtn" type="button">下载这个 HTML 文件</button>
+      </header>
+
+      <div class="scene" id="scene">
+        <svg viewBox="0 0 960 560" role="img" aria-label="一块黄油骑着自行车，戴着红头带，车筐里插着花">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop class="sky-top" offset="0" />
+              <stop class="sky-bottom" offset="1" />
+            </linearGradient>
+          </defs>
+
+          <rect x="0" y="0" width="960" height="560" fill="url(#sky)" />
+          <circle class="sun" cx="838" cy="86" r="44" />
+          <circle class="sun" cx="838" cy="86" r="62" opacity="0.25" />
+
+          <g id="cloudLayer"></g>
+
+          <path class="hill-far" d="M0,392 Q180,318 380,378 T760,366 T960,388 L960,470 L0,470 Z" />
+          <path class="hill-near" d="M0,430 Q240,372 480,420 T960,414 L960,480 L0,480 Z" />
+
+          <g id="treeLayer"></g>
+
+          <!-- road -->
+          <rect class="road" x="0" y="468" width="960" height="92" />
+          <g id="dashLayer"></g>
+
+          <!-- wind lines -->
+          <g id="wind" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0">
+            <path d="M120,210 h90" fill="none" />
+            <path d="M70,280 h120" fill="none" />
+            <path d="M150,350 h70" fill="none" />
+            <path d="M720,180 h80" fill="none" />
+          </g>
+
+          <!-- ground shadow -->
+          <ellipse cx="492" cy="516" rx="255" ry="15" fill="#000000" opacity="0.14" />
+
+          <!-- wheels -->
+          <g id="wheelRear">
+            <circle cx="330" cy="432" r="78" fill="none" stroke="#22303a" stroke-width="13" />
+            <circle cx="330" cy="432" r="66" fill="none" stroke="#9fb6bd" stroke-width="4" />
+            <g id="spokesRear" stroke="#c7d8dc" stroke-width="4"></g>
+            <circle cx="330" cy="432" r="11" fill="#5b6d73" />
+          </g>
+          <g id="wheelFront">
+            <circle cx="652" cy="432" r="78" fill="none" stroke="#22303a" stroke-width="13" />
+            <circle cx="652" cy="432" r="66" fill="none" stroke="#9fb6bd" stroke-width="4" />
+            <g id="spokesFront" stroke="#c7d8dc" stroke-width="4"></g>
+            <circle cx="652" cy="432" r="11" fill="#5b6d73" />
+          </g>
+
+          <!-- frame -->
+          <g stroke="#14707a" stroke-width="13" stroke-linecap="round" fill="none">
+            <path d="M330,432 L488,428" />
+            <path d="M488,428 L424,302" />
+            <path d="M424,302 L330,432" />
+            <path d="M438,300 L606,308" />
+            <path d="M488,428 L612,312" />
+            <path d="M612,312 L652,432" />
+          </g>
+          <path d="M606,308 L624,276" stroke="#5b6d73" stroke-width="10" stroke-linecap="round" />
+          <path d="M592,272 Q626,258 644,278" fill="none" stroke="#22303a" stroke-width="10" stroke-linecap="round" />
+          <!-- bell -->
+          <g id="bell">
+            <path d="M606,262 a13,13 0 0 1 26,0 Z" fill="#f4b63f" stroke="#c78f1d" stroke-width="3" />
+            <circle cx="619" cy="247" r="4.5" fill="#c78f1d" />
+          </g>
+          <text id="bellText" x="648" y="238" font-size="34" fill="#e4572e">叮铃铃!</text>
+          <!-- seat -->
+          <path d="M388,296 Q424,282 462,294 Q464,308 446,310 L402,310 Q386,308 388,296 Z" fill="#8a5a33" />
+
+          <!-- front basket with flowers -->
+          <g>
+            <path d="M646,318 L724,318 L712,386 L658,386 Z" fill="#c98d4b" />
+            <path d="M646,318 L724,318 L721,340 L649,340 Z" fill="#a96f33" />
+            <path d="M664,340 L668,386 M686,340 L686,386 M706,340 L702,386" stroke="#a96f33" stroke-width="5" />
+            <path d="M678,318 Q672,292 656,282 M692,318 Q694,290 708,278" stroke="#2e7d5b" stroke-width="6" fill="none" stroke-linecap="round" />
+            <g>
+              <circle cx="652" cy="276" r="11" fill="#ff7a9e" /><circle cx="652" cy="276" r="4.5" fill="#ffd94d" />
+              <circle cx="712" cy="270" r="12" fill="#ff9d3c" /><circle cx="712" cy="270" r="5" fill="#fff3c4" />
+              <circle cx="684" cy="262" r="10" fill="#c39bd3" /><circle cx="684" cy="262" r="4" fill="#ffd94d" />
+            </g>
+          </g>
+
+          <!-- legs (updated by JS so feet stay on the pedals) -->
+          <path id="legFar" fill="none" stroke="#e8b93c" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="legNear" fill="none" stroke="#ffd94d" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" />
+          <g id="crank" stroke="#5b6d73" stroke-width="8" stroke-linecap="round">
+            <line id="crankA" x1="488" y1="428" x2="488" y2="386" />
+            <line id="crankB" x1="488" y1="428" x2="488" y2="470" />
+          </g>
+          <circle cx="488" cy="428" r="14" fill="#5b6d73" />
+          <rect id="pedalA" x="-20" y="-6" width="40" height="12" rx="6" fill="#22303a" />
+          <rect id="pedalB" x="-20" y="-6" width="40" height="12" rx="6" fill="#22303a" />
+          <ellipse id="shoeFar" rx="21" ry="11" fill="#b34a2b" />
+          <ellipse id="shoeNear" rx="23" ry="12" fill="#e4572e" />
+
+          <!-- butter rider -->
+          <g id="butter">
+            <!-- scarf tail -->
+            <path id="scarfTail" d="M398,182 Q330,162 272,190 Q330,204 396,204 Z" fill="#e4572e" />
+            <!-- body: a pat of butter -->
+            <path d="M392,150 Q392,128 416,128 L516,128 Q544,128 544,158 L544,282 Q544,312 514,312 L422,312 Q392,312 392,282 Z" fill="#ffd94d" />
+            <path d="M392,150 Q392,128 416,128 L516,128 Q544,128 544,158 L544,186 Q468,168 392,184 Z" fill="#ffe98a" />
+            <path d="M544,158 L544,282 Q544,312 514,312 L492,312 Q514,220 500,132 Q544,130 544,158 Z" fill="#f2c53d" opacity="0.65" />
+            <!-- melting drip on the corner -->
+            <path d="M528,128 Q546,128 544,150 Q543,168 534,168 Q526,168 526,150 Q526,136 528,128 Z" fill="#ffe98a" />
+            <circle class="drip" cx="535" cy="182" r="7" fill="#ffe98a" />
+            <circle class="drip d2" cx="404" cy="252" r="6" fill="#ffe98a" />
+            <!-- face -->
+            <ellipse class="eye" cx="452" cy="230" rx="8" ry="11" fill="#22303a" />
+            <ellipse class="eye" cx="502" cy="230" rx="8" ry="11" fill="#22303a" />
+            <circle cx="455" cy="226" r="2.6" fill="#ffffff" />
+            <circle cx="505" cy="226" r="2.6" fill="#ffffff" />
+            <ellipse cx="426" cy="256" rx="14" ry="8" fill="#ff9d7a" opacity="0.75" />
+            <ellipse cx="526" cy="256" rx="14" ry="8" fill="#ff9d7a" opacity="0.75" />
+            <path id="mouthSmile" d="M458,258 Q478,276 498,258" fill="none" stroke="#22303a" stroke-width="6" stroke-linecap="round" />
+            <ellipse id="mouthWow" cx="478" cy="266" rx="13" ry="16" fill="#8a4a2b" style="display:none" />
+            <!-- scarf wrap -->
+            <path d="M388,166 Q468,190 548,166 L548,194 Q468,218 388,194 Z" fill="#e4572e" />
+            <path d="M388,180 Q468,204 548,180" fill="none" stroke="#c7431f" stroke-width="5" />
+            <!-- arm to the handlebar -->
+            <path d="M528,262 Q584,268 620,280" fill="none" stroke="#ffd94d" stroke-width="21" stroke-linecap="round" />
+            <circle cx="622" cy="281" r="14" fill="#ffd94d" />
+            <!-- little arm waving behind -->
+            <path d="M398,268 Q362,252 348,220" fill="none" stroke="#f2c53d" stroke-width="19" stroke-linecap="round" />
+            <circle cx="346" cy="214" r="13" fill="#f2c53d" />
+          </g>
+        </svg>
+      </div>
+
+      <section class="panel" aria-label="骑行控制">
+        <div>
+          <div class="stats">
+            <div class="stat">
+              <div class="num"><span id="speedNum">0</span><span class="unit"> km/h</span></div>
+              <div class="label">当前速度</div>
+            </div>
+            <div class="stat">
+              <div class="num"><span id="distNum">0</span><span class="unit" id="distUnit"> m</span></div>
+              <div class="label">已经骑了</div>
+            </div>
+            <div class="stat">
+              <div class="num"><span id="cadenceNum">0</span><span class="unit"> rpm</span></div>
+              <div class="label">踩踏频率</div>
+            </div>
+          </div>
+          <div class="melt">
+            <div class="melt-head"><span>融化度</span><span id="meltNum">0%</span></div>
+            <div class="bar"><div class="bar-fill" id="meltFill"></div></div>
+          </div>
+          <p class="status" id="status">还没出发。<b>踩一脚</b>试试，醍醐已经坐稳了。</p>
+        </div>
+
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn" type="button" data-speed="12">慢慢踩</button>
+            <button class="btn" type="button" data-speed="24">丝滑巡航</button>
+            <button class="btn primary" type="button" data-speed="42">猛踩一脚</button>
+            <button class="btn" type="button" id="brakeBtn">刹车</button>
+          </div>
+          <div class="slider-row">
+            <span>慢</span>
+            <input type="range" id="speedSlider" min="0" max="45" step="1" value="0" aria-label="目标速度" />
+            <span>快</span>
+          </div>
+          <button class="btn bell" type="button" id="bellBtn">按一下车铃 · 叮铃铃</button>
+          <p class="hint">
+            键盘也能骑：<kbd>→</kbd> 加速，<kbd>←</kbd> 减速，<kbd>空格</kbd> 出发 / 刹车，<kbd>B</kbd> 按铃。
+            速度超过 18 km/h 就会开始化，化满了只能停下来凉快凉快。
+          </p>
+        </div>
+      </section>
+
+      <footer>醍醐灌顶不如醍醐踩单车——顶多化一点，快乐是实打实的。</footer>
+    </div>
+
+    <script>
+      (function () {
+        var NS = "http://www.w3.org/2000/svg";
+        function el(name, attrs, parent) {
+          var n = document.createElementNS(NS, name);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        }
+
+        /* ---- build repeating scenery ---- */
+        var clouds = [], trees = [], dashes = [];
+        var cloudLayer = document.getElementById("cloudLayer");
+        var treeLayer = document.getElementById("treeLayer");
+        var dashLayer = document.getElementById("dashLayer");
+
+        [90, 330, 580, 810].forEach(function (x, i) {
+          var g = el("g", { "class": "cloud" }, cloudLayer);
+          var y = 62 + (i % 2) * 44;
+          el("ellipse", { cx: 0, cy: y, rx: 52, ry: 24 }, g);
+          el("ellipse", { cx: 38, cy: y + 6, rx: 40, ry: 19 }, g);
+          el("ellipse", { cx: -40, cy: y + 8, rx: 36, ry: 17 }, g);
+          clouds.push({ node: g, x: x });
+        });
+
+        [40, 250, 470, 700, 900].forEach(function (x, i) {
+          var g = el("g", {}, treeLayer);
+          var s = 0.8 + (i % 3) * 0.22;
+          el("rect", { x: -6, y: 408, width: 12, height: 58, rx: 5, "class": "trunk" }, g);
+          el("circle", { cx: 0, cy: 372, r: 40 * s, "class": "tree-top" }, g);
+          el("circle", { cx: -30 * s, cy: 396, r: 27 * s, "class": "tree-top" }, g);
+          el("circle", { cx: 30 * s, cy: 396, r: 27 * s, "class": "tree-top" }, g);
+          trees.push({ node: g, x: x });
+        });
+
+        for (var i = 0; i < 9; i++) {
+          var r = el("rect", { y: 508, width: 74, height: 10, rx: 5, "class": "road-line" }, dashLayer);
+          dashes.push({ node: r, x: i * 130 });
+        }
+
+        /* ---- wheel spokes ---- */
+        function spokes(id, cx, cy) {
+          var g = document.getElementById(id);
+          for (var i = 0; i < 6; i++) {
+            var a = (i * Math.PI) / 3;
+            el("line", {
+              x1: cx - 64 * Math.cos(a), y1: cy - 64 * Math.sin(a),
+              x2: cx + 64 * Math.cos(a), y2: cy + 64 * Math.sin(a)
+            }, g);
+          }
+          return g;
+        }
+        var spokesRear = spokes("spokesRear", 330, 432);
+        var spokesFront = spokes("spokesFront", 652, 432);
+
+        /* ---- state ---- */
+        var scene = document.getElementById("scene");
+        var butter = document.getElementById("butter");
+        var scarfTail = document.getElementById("scarfTail");
+        var legNear = document.getElementById("legNear");
+        var legFar = document.getElementById("legFar");
+        var crankA = document.getElementById("crankA");
+        var crankB = document.getElementById("crankB");
+        var pedalA = document.getElementById("pedalA");
+        var pedalB = document.getElementById("pedalB");
+        var shoeNear = document.getElementById("shoeNear");
+        var shoeFar = document.getElementById("shoeFar");
+        var wind = document.getElementById("wind");
+        var mouthSmile = document.getElementById("mouthSmile");
+        var mouthWow = document.getElementById("mouthWow");
+        var speedNum = document.getElementById("speedNum");
+        var distNum = document.getElementById("distNum");
+        var distUnit = document.getElementById("distUnit");
+        var cadenceNum = document.getElementById("cadenceNum");
+        var meltNum = document.getElementById("meltNum");
+        var meltFill = document.getElementById("meltFill");
+        var status = document.getElementById("status");
+        var slider = document.getElementById("speedSlider");
+
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var speed = 0;              // km/h
+        var target = reduceMotion ? 0 : 16;
+        var distance = 0;           // metres
+        var melt = 0;               // 0..100
+        var melted = false;
+        var wheelDeg = 0;
+        var crankRad = 0.6;
+        var scrollPx = 0;
+        var lastStatus = "";
+        slider.value = String(target);
+
+        function setTarget(v) {
+          if (melted && v > 0) {
+            setStatus("已经化成一滩了，先<b>凉快凉快</b>再出发。", true);
+            return;
+          }
+          target = Math.max(0, Math.min(45, v));
+          slider.value = String(Math.round(target));
+        }
+        function setStatus(html, force) {
+          if (!force && html === lastStatus) return;
+          lastStatus = html;
+          status.innerHTML = html;
+        }
+
+        document.querySelectorAll("[data-speed]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            setTarget(parseFloat(btn.getAttribute("data-speed")));
+          });
+        });
+        document.getElementById("brakeBtn").addEventListener("click", function () { setTarget(0); });
+        slider.addEventListener("input", function () { setTarget(parseFloat(slider.value)); });
+
+        /* ---- bell ---- */
+        var audioCtx = null;
+        function ding(freq, when) {
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, when);
+          gain.gain.exponentialRampToValueAtTime(0.22, when + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.55);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(when);
+          osc.stop(when + 0.6);
+        }
+        var bellText = document.getElementById("bellText");
+        var bell = document.getElementById("bell");
+        function ringBell() {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t = audioCtx.currentTime;
+            ding(2093, t);
+            ding(2637, t + 0.16);
+          } catch (e) { /* sound is a bonus; the visual ring still shows */ }
+          bellText.classList.remove("ring");
+          void bellText.getBBox;
+          bellText.classList.add("ring");
+          bell.setAttribute("transform", "rotate(-14 619 262)");
+          setTimeout(function () { bell.removeAttribute("transform"); }, 180);
+        }
+        document.getElementById("bellBtn").addEventListener("click", ringBell);
+        bell.style.cursor = "pointer";
+        bell.addEventListener("click", ringBell);
+
+        /* ---- keyboard ---- */
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") { setTarget(target + 4); e.preventDefault(); }
+          else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setTarget(target - 4); e.preventDefault(); }
+          else if (e.key === " ") { setTarget(target > 0 ? 0 : 20); e.preventDefault(); }
+          else if (e.key === "b" || e.key === "B") { ringBell(); }
+        });
+
+        /* ---- download this very file ---- */
+        document.getElementById("downloadBtn").addEventListener("click", function () {
+          var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+          var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "醍醐踩单车.html";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        });
+
+        /* ---- leg geometry: hip -> knee -> foot on pedal ---- */
+        var BB = { x: 488, y: 428 };
+        var CRANK_R = 44;
+        function legPath(hip, foot) {
+          var mx = (hip.x + foot.x) / 2, my = (hip.y + foot.y) / 2;
+          var dx = foot.x - hip.x, dy = foot.y - hip.y;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var bend = 34;
+          var kx = mx + (-dy / len) * bend + 10;
+          var ky = my + (dx / len) * bend * 0.35;
+          return "M" + hip.x + "," + hip.y + " L" + kx.toFixed(1) + "," + ky.toFixed(1) +
+                 " L" + foot.x.toFixed(1) + "," + foot.y.toFixed(1);
+        }
+        function wrapX(x, span) {
+          var v = x % span;
+          return v < -140 ? v + span : v;
+        }
+
+        var last = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+
+          /* physics */
+          var accel = target > speed ? 9 : 16;
+          speed += Math.max(-accel * dt, Math.min(accel * dt, target - speed));
+          if (speed < 0.01 && target === 0) speed = 0;
+          var ms = speed / 3.6;
+          distance += ms * dt;
+
+          if (speed > 18) melt += (speed - 18) * dt * 0.38;
+          else melt -= (speed < 2 ? 7 : 3.2) * dt;
+          melt = Math.max(0, Math.min(100, melt));
+
+          if (!melted && melt >= 100) {
+            melted = true;
+            target = 0;
+            slider.value = "0";
+            setStatus("化了化了！醍醐变成一滩，<b>停下来凉快凉快</b>……", true);
+          } else if (melted && melt <= 32) {
+            melted = false;
+            setStatus("重新凝固好了，形状还在。可以<b>继续踩</b>了。", true);
+          }
+
+          /* motion */
+          var pxPerSec = ms * 26;
+          scrollPx += pxPerSec * dt;
+          wheelDeg = (wheelDeg + (ms / 0.34) * dt * 57.3) % 360;
+          crankRad += (speed / 45) * 9.5 * dt;
+
+          spokesRear.setAttribute("transform", "rotate(" + wheelDeg + " 330 432)");
+          spokesFront.setAttribute("transform", "rotate(" + wheelDeg + " 652 432)");
+
+          clouds.forEach(function (c) {
+            c.node.setAttribute("transform", "translate(" + wrapX(c.x - scrollPx * 0.12, 1140) + ",0)");
+          });
+          trees.forEach(function (t) {
+            t.node.setAttribute("transform", "translate(" + wrapX(t.x - scrollPx * 0.55, 1140) + ",0)");
+          });
+          dashes.forEach(function (d) {
+            d.node.setAttribute("x", wrapX(d.x - scrollPx, 1170));
+          });
+
+          var bob = speed > 0.5 ? Math.sin(crankRad * 2) * Math.min(5, speed * 0.16) : 0;
+          var slump = melted ? 0.8 : 1 - melt * 0.0009;
+          butter.setAttribute("transform",
+            "translate(468 " + (312 + bob) + ") scale(1 " + slump.toFixed(3) + ") translate(-468 -312)");
+
+          var flutter = Math.sin(now / 130) * Math.min(16, speed * 0.55);
+          var tailLen = 272 - Math.min(70, speed * 1.6);
+          scarfTail.setAttribute("d",
+            "M398,182 Q" + (330 - speed) + "," + (162 + flutter) + " " + tailLen + "," + (190 + flutter * 1.4) +
+            " Q330," + (204 - flutter) + " 396,204 Z");
+
+          var footA = { x: BB.x + CRANK_R * Math.cos(crankRad), y: BB.y + CRANK_R * Math.sin(crankRad) };
+          var footB = { x: BB.x - CRANK_R * Math.cos(crankRad), y: BB.y - CRANK_R * Math.sin(crankRad) };
+          legNear.setAttribute("d", legPath({ x: 486, y: 306 + bob }, footA));
+          legFar.setAttribute("d", legPath({ x: 448, y: 308 + bob }, footB));
+          crankA.setAttribute("x2", footA.x); crankA.setAttribute("y2", footA.y);
+          crankB.setAttribute("x2", footB.x); crankB.setAttribute("y2", footB.y);
+          pedalA.setAttribute("transform", "translate(" + footA.x + "," + (footA.y + 4) + ")");
+          pedalB.setAttribute("transform", "translate(" + footB.x + "," + (footB.y + 4) + ")");
+          shoeNear.setAttribute("cx", footA.x + 4); shoeNear.setAttribute("cy", footA.y - 6);
+          shoeFar.setAttribute("cx", footB.x + 4); shoeFar.setAttribute("cy", footB.y - 6);
+
+          wind.setAttribute("opacity", speed > 20 ? Math.min(0.85, (speed - 20) / 26) : 0);
+          var wow = speed > 34 || melted;
+          mouthWow.style.display = wow ? "" : "none";
+          mouthSmile.style.display = wow ? "none" : "";
+          scene.classList.toggle("melting", melt > 55 && !melted);
+
+          /* readouts */
+          speedNum.textContent = String(Math.round(speed));
+          cadenceNum.textContent = String(Math.round((speed / 45) * 91));
+          if (distance < 1000) {
+            distNum.textContent = String(Math.floor(distance));
+            distUnit.textContent = " m";
+          } else {
+            distNum.textContent = (distance / 1000).toFixed(2);
+            distUnit.textContent = " km";
+          }
+          meltNum.textContent = Math.round(melt) + "%";
+          meltFill.style.width = melt + "%";
+
+          if (!melted) {
+            if (speed < 0.5) setStatus(target > 0 ? "出发！脚蹬转起来了。" : "还没出发。<b>踩一脚</b>试试，醍醐已经坐稳了。");
+            else if (speed < 15) setStatus("微风拂面，奶香四溢，一点都不化。");
+            else if (speed < 27) setStatus("<b>丝滑巡航</b>中，这个速度刚刚好。");
+            else if (speed < 38) setStatus("风驰电掣！注意看<b>融化度</b>，它在往上爬。");
+            else setStatus("快化了快化了！头带飘带都快追不上它了。");
+          }
+
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
