@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#56b0ec">
+<title>鹈鹕踩单车 · 湖堤骑行</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23eaf5fb'/><circle cx='10' cy='22' r='5' fill='none' stroke='%23233b4d' stroke-width='2.4'/><circle cx='23' cy='22' r='5' fill='none' stroke='%23233b4d' stroke-width='2.4'/><path d='M10 22l4-9h6l3 9' fill='none' stroke='%236a58c2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M16 8h10l-10 4z' fill='%23f6a51d'/></svg>">
+<style>
+  :root {
+    --ink: #22384a; --muted: #5a7183; --card: rgba(255, 253, 247, 0.92); --line: rgba(34, 56, 74, 0.16);
+    --accent: #ef8a2b; --on-accent: #ffffff; --active: #22384a; --on-active: #fffaf0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #8ecdee; color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  main { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(20, 50, 70, 0.14);
+  }
+
+  /* 左上标题 */
+  .brand { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); padding: 8px 14px; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.04em; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  /* 右上数据 */
+  .stats {
+    position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
+    display: flex; gap: 14px; padding: 8px 14px; font-variant-numeric: tabular-nums;
+  }
+  .stat { text-align: center; min-width: 54px; }
+  .stat b { display: block; font-size: 20px; line-height: 1.15; }
+  .stat b i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .stat > span { display: block; font-size: 11px; line-height: 1.3; color: var(--muted); }
+
+  /* 顶部状态一句话 */
+  .status {
+    position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%);
+    margin: 0; padding: 8px 16px; font-size: 14px; white-space: nowrap;
+  }
+
+  /* 底部控制栏：所有可点目标不小于 44px，避让安全区 */
+  .bar {
+    position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 10px;
+    width: max-content; max-width: calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(34, 56, 74, 0.06); }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 0 14px; cursor: pointer;
+    transition: background .15s, color .15s, transform .1s; touch-action: manipulation;
+  }
+  .seg button { border: 0; border-radius: 0; background: transparent; padding: 0 13px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  button:hover { background: #ffffff; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 3px solid #1d6fd6; outline-offset: 2px; }
+  .seg button[aria-pressed="true"] { background: var(--active); color: var(--on-active); }
+  #brake[aria-pressed="true"] { background: #d8553d; border-color: #d8553d; color: #ffffff; }
+  #bell { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #bell.ring { animation: shake .45s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-7deg); } 40% { transform: rotate(6deg); }
+    60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); }
+  }
+
+  /* 键盘提示：只在有鼠标的设备上显示 */
+  .hint {
+    position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--bar-h, 70px) + 8px);
+    transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px;
+    background: rgba(20, 40, 56, 0.42); color: #ffffff; font-size: 12px; white-space: nowrap;
+    display: none; pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) { .hint { display: block; } }
+
+  /* Canvas 不可用时的文字降级 */
+  .fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #eaf4f8; }
+  .fallback p { margin: 0; line-height: 1.9; }
+
+  /* 顶排放不下三张卡时（手机、平板竖屏、窄窗口）：状态条挪到顶排下方，不再与数据卡争位 */
+  @media (max-width: 960px) {
+    .status {
+      top: calc(max(12px, env(safe-area-inset-top)) + 70px); max-width: calc(100vw - 28px);
+      padding: 6px 12px; font-size: 13px; white-space: normal; text-align: center;
+    }
+  }
+  @media (max-width: 720px) {
+    .brand { padding: 6px 10px; }
+    .brand h1 { font-size: 15px; }
+    .brand p { display: none; }
+    .stats { gap: 10px; padding: 6px 10px; }
+    .stat { width: 54px; min-width: 0; }
+    .stat b { font-size: 16px; }
+    .status { top: calc(max(12px, env(safe-area-inset-top)) + 52px); }
+  }
+  /* 很窄的手机：数据卡折成 2×2，给标题卡让位 */
+  @media (max-width: 400px) {
+    .stats { display: grid; grid-template-columns: repeat(2, 60px); gap: 0 12px; }
+    .stat { width: 60px; }
+    .status { top: calc(max(12px, env(safe-area-inset-top)) + 86px); }
+  }
+  /* 横屏矮屏：高度金贵，状态条放回顶排中间的空档，把整条画面高度让给主角 */
+  @media (max-height: 480px) and (min-width: 600px) and (max-width: 720px) {
+    .status { top: max(12px, env(safe-area-inset-top)); max-width: calc(100vw - 412px); }
+  }
+  @media (max-height: 480px) and (min-width: 721px) {
+    .status { top: max(12px, env(safe-area-inset-top)); max-width: calc(100vw - 530px); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="scene" role="img" aria-label="一只戴草帽的白鹈鹕骑着紫色单车，沿湖堤道路前行，双脚踩着踏板与车轮同步转动。">
+    当前浏览器不支持 Canvas，无法播放动画。
+  </canvas>
+
+  <header class="brand card">
+    <h1>鹈鹕踩单车</h1>
+    <p>湖堤骑行 · GLM-5.4 版</p>
+  </header>
+
+  <section class="stats card" aria-label="骑行数据">
+    <div class="stat"><b><span id="speed">0</span><i>km/h</i></b><span>速度</span></div>
+    <div class="stat"><b><span id="cadence">0</span><i>rpm</i></b><span>踏频</span></div>
+    <div class="stat"><b><span id="slopeVal">0</span><i>%</i></b><span>坡度</span></div>
+    <div class="stat"><b><span id="dist">0</span><i id="distUnit">m</i></b><span>里程</span></div>
+  </section>
+
+  <p class="status card" id="status" aria-live="polite">正在出发…</p>
+
+  <p class="hint">↑ ↓ 换档 · 空格 刹车 · B 车铃 · T 时段 · R 下雨 · V 视角</p>
+
+  <nav class="bar card" id="bar" aria-label="骑行控制">
+    <div class="seg" role="group" aria-label="蹬踏力度">
+      <button type="button" data-pedal="0" aria-pressed="false">滑行</button>
+      <button type="button" data-pedal="1" aria-pressed="false">轻踩</button>
+      <button type="button" data-pedal="2" aria-pressed="true">匀速</button>
+      <button type="button" data-pedal="3" aria-pressed="false">猛蹬</button>
+    </div>
+    <button type="button" id="brake" aria-pressed="false">刹车</button>
+    <button type="button" id="bell" title="按车铃（B），点画面也行">🔔 车铃</button>
+    <button type="button" id="mood" title="切换时段（T）">时段：白天</button>
+    <button type="button" id="rain" title="切换天气（R）" aria-pressed="false">天气：晴</button>
+    <button type="button" id="zoom" title="切换视角（V）" aria-pressed="false">视角：远景</button>
+  </nav>
+
+  <div class="fallback" id="fallback" hidden>
+    <p>当前浏览器不支持 Canvas 2D，无法绘制骑行画面。<br>请换用新版 Chrome、Edge、Safari 或 Firefox 打开。</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 0. 环境探测：拿不到 Canvas 就显示文字降级，绝不白屏 ==================== */
+  var canvas = document.getElementById('scene');
+  var ctx = null;
+  try { ctx = canvas.getContext('2d'); } catch (e) { ctx = null; }
+  function $(id) { return document.getElementById(id); }
+  if (!ctx) {
+    $('fallback').hidden = false;
+    $('bar').hidden = true;
+    return;
+  }
+
+  /* ==================== 1. 常量 ==================== */
+  var TAU = Math.PI * 2;
+  var H = 720;                       // 设计高度：场景坐标一律按 720 高，再随屏幕等比缩放
+  var PXM = 100;                     // 1 米 = 100 个世界像素
+  var R = 34;                        // 车轮半径（0.34 米）
+  var AXLE_Y = -6;                   // 轮轴相对中轴（局部原点）的高度
+  var HALF = 54;                     // 半轴距
+  var GEAR = 2.2;                    // 齿比：车轮转 2.2 圈，脚踏转 1 圈
+  var CRANK = 18;                    // 曲柄长
+  var THIGH = 46, SHIN = 50;         // 大腿 / 小腿长：两节腿用余弦定理解算
+  var SPEEDS = [0, 3.4, 6.4, 10.2];  // 四档目标速度（米/秒）
+  var LAKE_H = 44;                   // 湖面带高度
+  var MOODS = ['白天', '黄昏', '夜晚'];
+  var STORE = 'pelican-glm54:v1';
+
+  /* ==================== 2. 小工具 ==================== */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mod(a, b) { return a - Math.floor(a / b) * b; }
+  function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function mix(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function rgb(c, a) {
+    return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')';
+  }
+
+  /* ==================== 3. 地形：解析函数，任意位置的高度与坡度随时可求 ==================== */
+  function ground(x) {
+    return 560 + 50 * Math.sin(x * 0.0019) + 22 * Math.sin(x * 0.0043 + 1.3) + 6 * Math.sin(x * 0.009 + 0.7);
+  }
+  function slope(x) {   // 屏幕坐标 y 向下，所以 slope < 0 才是上坡
+    return 0.095 * Math.cos(x * 0.0019) + 0.0946 * Math.cos(x * 0.0043 + 1.3) + 0.054 * Math.cos(x * 0.009 + 0.7);
+  }
+  function grade() { return -slope(S.x); }   // 道路坡度：正数 = 上坡
+
+  /* ==================== 4. 状态 ==================== */
+  var S = {
+    x: 600, v: 0, pedal: 2, brake: false, accel: 0, dist: 0, wheel: 0, crank: 0,
+    mood: 0, moodT: 0, wet: 0, wetT: 0, zoom: 1, zoomT: 1, near: false, t: 0, bell: 9, camG: 0
+  };
+  S.camG = ground(S.x);
+
+  // 记住上次的档位与场景设置；存档损坏或隐私模式下静默用默认值
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (saved.mood === 0 || saved.mood === 1 || saved.mood === 2) { S.mood = S.moodT = saved.mood; }
+      if (saved.rain === 0 || saved.rain === 1) { S.wet = S.wetT = saved.rain; }
+      if (saved.zoom === 0 || saved.zoom === 1) { S.near = !!saved.zoom; }
+      if (saved.pedal >= 0 && saved.pedal <= 3) { S.pedal = saved.pedal | 0; }
+    }
+  } catch (e) { /* 用默认设置 */ }
+  // 系统要求减少动效时，默认停在滑行档，由用户决定何时出发
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) S.pedal = 0;
+
+  var els = {
+    speed: $('speed'), cadence: $('cadence'), slope: $('slopeVal'), dist: $('dist'), distUnit: $('distUnit'), status: $('status')
+  };
+  var bar = $('bar');
+  var pedalBtns = Array.prototype.slice.call(document.querySelectorAll('[data-pedal]'));
+  var brakeBtn = $('brake'), bellBtn = $('bell'), moodBtn = $('mood'), rainBtn = $('rain'), zoomBtn = $('zoom');
+
+  /* ==================== 5. 调色板：白天 / 黄昏 / 夜晚三套，按时段与雨量插值 ==================== */
+  var PAL = {
+    day:   { sky0: [86, 176, 236], sky1: [158, 216, 242], sky2: [228, 244, 236], cloud: [255, 255, 255], hillFar: [150, 190, 164], hillNear: [108, 162, 128], lake: [62, 150, 190], lakeHi: [255, 255, 255], field0: [136, 190, 102], field1: [96, 152, 78], road: [232, 220, 190], roadLine: [250, 246, 228], ink: [44, 62, 78], sun: [255, 222, 120] },
+    dusk:  { sky0: [78, 84, 150], sky1: [236, 130, 104], sky2: [255, 206, 132], cloud: [255, 206, 178], hillFar: [128, 108, 156], hillNear: [86, 78, 120], lake: [132, 104, 150], lakeHi: [255, 214, 160], field0: [118, 142, 92], field1: [82, 108, 72], road: [214, 190, 170], roadLine: [246, 232, 206], ink: [52, 44, 66], sun: [255, 160, 80] },
+    night: { sky0: [10, 18, 46], sky1: [28, 46, 96], sky2: [58, 84, 128], cloud: [62, 78, 116], hillFar: [44, 62, 92], hillNear: [30, 46, 74], lake: [30, 60, 98], lakeHi: [170, 210, 240], field0: [56, 88, 76], field1: [38, 64, 58], road: [112, 122, 144], roadLine: [190, 200, 216], ink: [18, 26, 40], sun: [255, 244, 214] }
+  };
+  function palette() {
+    var m = S.mood, a = PAL.day, b = PAL.dusk, t = m, wet = S.wet * 0.45, out = {}, k, c, l;
+    if (m >= 1) { a = PAL.dusk; b = PAL.night; t = m - 1; }
+    for (k in a) {
+      c = mix(a[k], b[k], t);
+      if (wet > 0) {   // 下雨：整体压暗、偏灰蓝
+        l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 0.72 + 22;
+        c = mix(c, [l * 0.92, l * 0.97, l * 1.08], wet);
+      }
+      out[k] = c;
+    }
+    return out;
+  }
+  // 主角与车架跟着时段一起压暗：黄昏偏暖、夜晚偏蓝，避免天黑了还是一张"过曝白纸"
+  function heroTint() {
+    var k = clamp(S.mood - 1, 0, 1);                         // 入夜程度
+    var t = S.mood < 1 ? S.mood * 0.45 : 0.45 + k * 0.35;    // 压暗强度：黄昏 0~0.45，夜晚最多 0.8
+    function c(day, duskTarget, nightTarget, strength) {
+      return rgb(mix(day, mix(duskTarget, nightTarget, k), t * (strength || 1)));
+    }
+    return {
+      white: c([255, 255, 255], [242, 224, 206], [196, 208, 234]),
+      shade: c([242, 245, 247], [228, 210, 198], [168, 182, 212]),
+      line: 'rgba(66,84,100,' + (0.9 - t * 0.25) + ')',
+      feather: c([158, 178, 190], [150, 140, 160], [120, 136, 166], 0.8),
+      beak: c([246, 165, 29], [232, 136, 66], [214, 150, 70], 0.65),
+      pouch: c([250, 180, 51], [236, 150, 84], [222, 164, 84], 0.65),
+      leg: c([243, 154, 46], [228, 128, 62], [206, 136, 66], 0.65),
+      legLight: c([247, 178, 74], [234, 152, 90], [216, 154, 84], 0.65),
+      legFar: c([201, 117, 34], [186, 96, 44], [166, 102, 52], 0.65),
+      legFarLight: c([219, 138, 52], [204, 116, 60], [178, 118, 66], 0.65),
+      frame: c([106, 88, 194], [88, 72, 150], [82, 74, 150]),
+      straw: c([240, 212, 140], [232, 184, 138], [176, 168, 150]),
+      band: c([226, 87, 74], [190, 74, 72], [168, 74, 86], 0.8)
+    };
+  }
+
+  /* ==================== 6. 布局：世界坐标 → 设计坐标 ==================== */
+  var unit = 1, dpr = 1, W = 1280, anchorY = 600;   // anchorY：车轮接地点在屏幕上的纵向位置
+  var reedBase = H + 14, reedScale = 1, laid = false;
+  function layout() {
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cap = Math.sqrt(4200000 / (w * h));            // 超大屏限制总像素，避免每帧绘制量过大
+    if (cap < dpr) dpr = Math.max(1, cap);
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    unit = h / H;
+    W = w / unit;
+    var lift = (bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 0)) / unit;   // 底栏占掉的高度
+    // 顶部卡片与状态条的下沿（断点同 CSS）；横屏矮屏状态条回到顶排，只按卡片高度算
+    var topH = (h <= 480 && w >= 600 ? 84 : w <= 400 ? 136 : w <= 720 ? 102 : w <= 960 ? 120 : 84) / unit;
+    anchorY = Math.min(600, H - lift - (H - lift - topH < 330 ? 44 : 78));   // 让整车落在底栏上方；矮屏少留前景
+    document.body.style.setProperty('--bar-h', (lift * unit) + 'px');
+    // 视角：远景随屏宽自适应，宽屏放大主角、窄屏保证整车放得下；近景再拉近
+    var fit = clamp(W / 900, 1, 1.4);
+    // 顶部空间允许的最大缩放（214 = 草帽顶到车轮底的整体高度）；不够时远近按 1.2 倍一起缩，切换始终有区别
+    var limit = Math.max(0.6, (anchorY - topH - 12) / 214);
+    S.zoomT = S.near ? Math.min(fit * 1.35, limit) : Math.min(fit, limit / 1.2);
+    if (!laid) { S.zoom = S.zoomT; laid = true; }          // 首次布局直接到位，不做开场缩放动画
+    // 前景芦苇：扎根在底栏上沿之下，高度刚好填满路面与底栏之间的空档
+    reedBase = Math.min(H + 14, H - lift + 34);
+    reedScale = clamp((reedBase - (anchorY + 16)) / 120, 0.5, 1.05);
+  }
+  function wx(x) { return W * 0.42 + S.zoom * (x - S.x); }
+  function wy(y) { return anchorY + S.zoom * (y - S.camG); }
+
+  /* ==================== 7. 物理：踏力、坡度重力、滑行阻力、刹车 ==================== */
+  function coastAccel(v) { return -v * 0.35 - 9.8 * grade() * 0.6; }   // 滑行加速度：坡度重力减去风阻，正负都可能有
+  function step(dt) {
+    if (!(dt > 0)) return;
+    S.t += dt;
+    var gr = grade(), a = 0;
+    if (S.brake) {
+      a = -Math.min(S.v / dt, 7);                                  // 捏闸：最多 7 m/s²，且不会减成负数
+    } else if (S.pedal > 0) {
+      a = (SPEEDS[S.pedal] - S.v) * 1.5 - 9.8 * gr * 0.6;          // 向目标速度靠拢，坡度重力叠加其上
+    } else {
+      a = coastAccel(S.v);                                           // 滑行：只剩风阻、滚动阻力与坡度
+    }
+    S.accel += (a - S.accel) * Math.min(1, dt * 6);
+    var v = S.v + a * dt;
+    if (v < 0 || (S.brake && v < 0.05)) v = 0;                     // 刹停，或上坡滑到头：停住，不倒溜
+    if (S.pedal === 0 && !S.brake && v < 0.08 && gr >= 0) v = 0;
+    S.v = clamp(v, 0, 14);
+    S.x += S.v * PXM * dt;
+    S.dist += S.v * dt;
+    S.wheel = mod(S.wheel + S.v * PXM / R * dt, TAU);              // 车轮转角 = 路程 / 半径
+    S.crank = mod(S.crank + S.v * PXM / R / GEAR * dt, TAU);       // 脚踏按齿比慢转，与车轮严格同步
+
+    // 场景状态平滑过渡
+    S.mood += (S.moodT - S.mood) * Math.min(1, dt * 1.6);
+    S.wet += (S.wetT - S.wet) * Math.min(1, dt * 1.4);
+    S.zoom += (S.zoomT - S.zoom) * Math.min(1, dt * 4);
+    S.bell += dt;
+    S.camG += (ground(S.x) - S.camG) * Math.min(1, dt * 5);        // 镜头纵向跟随路面，留一点滞后 → 颠簸感
+
+    // 后轮扬尘
+    dustT -= dt;
+    if (S.v > 3.5 && dustT <= 0 && S.wet < 0.5) {
+      dustT = 0.07;
+      if (dust.length < 40) dust.push({ x: S.x - HALF - 4, y: ground(S.x - HALF) - 1, r: 2, a: 0.3, vx: -30 - S.v * 8, vy: -18 - Math.random() * 18 });
+    }
+    for (var i = dust.length - 1; i >= 0; i--) {
+      var p = dust[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.r += 9 * dt; p.a -= 0.6 * dt;
+      if (p.a <= 0) dust.splice(i, 1);
+    }
+    // 雨滴
+    for (i = 0; i < drops.length; i++) {
+      var d = drops[i];
+      d.y += d.s * dt;
+      d.x -= d.s * dt * 0.18;
+      if (d.y > H + 30) { d.y = -30 - hash(i + S.t) * 60; d.x = mod(d.x, W + 80); }
+    }
+  }
+
+  /* ==================== 8. 绘制 ==================== */
+  var sunX = -1, sunA = 0, lamps = [];
+  var dust = [], dustT = 0;
+  var drops = [];
+  for (var di = 0; di < 110; di++) drops.push({ x: hash(di * 1.7) * 1400, y: hash(di * 2.9) * 760, l: 14 + hash(di * 3.1) * 16, s: 900 + hash(di * 4.3) * 500 });
+
+  function render() {
+    ctx.setTransform(dpr * unit, 0, 0, dpr * unit, 0, 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var g = palette();
+    var night = clamp(S.mood - 1, 0, 1);
+    var hz = Math.max(70, anchorY - 250 - (S.camG - 560) * 0.12);   // 地平线：骑到高处时略微下移
+    var x0 = S.x - (W * 0.42 + 90) / S.zoom, x1 = S.x + (W * 0.58 + 90) / S.zoom;
+    sunX = -1;
+    drawSky(g, hz);
+    drawHills(g, hz);
+    drawLake(g, hz);
+    drawField(g, hz + LAKE_H, x0, x1);
+    drawPoles(g, x0, x1);
+    drawRoad(g, x0, x1);
+    drawLamps(night);
+    drawDust(g, night);
+    drawBike(g, night);
+    drawForeground(g, x0, x1);
+    drawFireflies(g, hz + LAKE_H, night);
+    drawRain();
+    drawBellText(g);
+    // 四角轻微压暗，画面更聚拢
+    var vr = Math.max(W, H) * 0.75, vg = ctx.createRadialGradient(W / 2, H * 0.5, vr * 0.55, W / 2, H * 0.5, vr);
+    vg.addColorStop(0, 'rgba(12,24,44,0)'); vg.addColorStop(1, 'rgba(12,24,44,' + (0.14 + night * 0.2) + ')');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
+  function cloud(x, y, s, fill, ink) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.ellipse(-46, 8, 40, 17, 0, 0, TAU); ctx.ellipse(0, 0, 46, 27, 0, 0, TAU); ctx.ellipse(52, 9, 36, 16, 0, 0, TAU);
+    ctx.fillStyle = rgb(fill); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(2, 17, 56, 7, 0, 0, TAU); ctx.fillStyle = rgb(ink, 0.07); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSky(g, hz) {
+    var m = S.mood, i, sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, rgb(g.sky0)); sky.addColorStop(0.6, rgb(g.sky1)); sky.addColorStop(1, rgb(g.sky2));
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 2);
+
+    // 夜晚的星星（雨天隐去）
+    var night = clamp(m - 1.1, 0, 0.7) / 0.7 * (1 - S.wet);
+    if (night > 0.01) {
+      ctx.fillStyle = '#fffbe6';
+      for (i = 0; i < 70; i++) {
+        ctx.globalAlpha = night * (0.35 + 0.65 * hash(i + 40)) * (0.55 + 0.45 * Math.sin(S.t * (1.5 + hash(i) * 2) + i));
+        var sr = 0.6 + hash(i + 80) * 1.3;
+        ctx.fillRect(hash(i * 3 + 1) * W, hash(i * 3 + 2) * (hz - 30), sr, sr);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 太阳：白天高悬，黄昏落到地平线附近，入夜沉下去
+    sunA = (1 - clamp(m - 0.9, 0, 0.5) / 0.5) * (1 - S.wet * 0.75);
+    if (sunA > 0.01) {
+      var k = clamp(m, 0, 1), sx = lerp(W * 0.78, W * 0.66, k), sy = lerp(hz * 0.42, hz - 40, k) + clamp(m - 1, 0, 1) * 90;
+      var glow = ctx.createRadialGradient(sx, sy, 6, sx, sy, 130);
+      glow.addColorStop(0, rgb(g.sun, 0.55 * sunA)); glow.addColorStop(1, rgb(g.sun, 0));
+      ctx.fillStyle = glow; ctx.fillRect(sx - 130, sy - 130, 260, 260);
+      ctx.fillStyle = rgb(g.sun);
+      ctx.beginPath(); ctx.arc(sx, sy, lerp(30, 40, k), 0, TAU); ctx.fill();
+      sunX = sx;
+    }
+
+    // 月亮：入夜后升起，用"错位的圆"裁出月牙
+    var moonA = clamp(m - 1.15, 0, 0.6) / 0.6 * (1 - S.wet * 0.7);
+    if (moonA > 0.01) {
+      var mx = W * 0.74, my = hz * 0.4, mg = ctx.createRadialGradient(mx, my, 8, mx, my, 70);
+      mg.addColorStop(0, 'rgba(240,244,230,' + 0.3 * moonA + ')'); mg.addColorStop(1, 'rgba(240,244,230,0)');
+      ctx.fillStyle = mg; ctx.fillRect(mx - 70, my - 70, 140, 140);
+      ctx.globalAlpha = moonA;
+      ctx.fillStyle = '#f6f5df'; ctx.beginPath(); ctx.arc(mx, my, 22, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgb(mix(g.sky0, g.sky1, my / hz)); ctx.beginPath(); ctx.arc(mx - 9, my - 6, 19, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 云：最慢的一层视差
+    for (i = 0; i < 5; i++) {
+      var cx = mod(hash(i + 7) * (W + 300) - S.x * 0.05 - S.t * (4 + hash(i) * 4), W + 300) - 150;
+      cloud(cx, hz * (0.32 + hash(i + 20) * 0.32), 0.7 + hash(i + 30) * 0.8, g.cloud, g.ink);
+    }
+
+    // 远处飞鸟：入夜与下雨时散去
+    var birdA = (1 - clamp(m - 0.9, 0, 0.5) / 0.5) * (1 - S.wet);
+    if (birdA > 0.01) {
+      ctx.strokeStyle = rgb(g.ink, 0.75 * birdA); ctx.lineWidth = 1.6;
+      for (i = 0; i < 4; i++) {
+        var bx = mod(hash(i + 50) * (W + 160) + S.t * (16 + hash(i) * 10) - S.x * 0.1, W + 160) - 80;
+        var by = hz * (0.5 + hash(i + 60) * 0.28) + Math.sin(S.t * 0.9 + i) * 6;
+        var flap = Math.sin(S.t * 7 + i * 1.7) * 4, span = 7 + hash(i + 70) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - span, by + flap); ctx.quadraticCurveTo(bx, by - 3, bx, by); ctx.quadraticCurveTo(bx, by - 3, bx + span, by + flap);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function hillLayer(hz, f, amp, color, seed, step) {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-4, hz + 2);
+    for (var sx = 0; sx <= W + step; sx += step) {
+      var u = sx + S.x * f;
+      ctx.lineTo(sx, hz - amp * (0.55 + 0.45 * Math.sin(u * 0.0024 + seed)) - amp * 0.3 * Math.sin(u * 0.0071 + seed * 2.3));
+    }
+    ctx.lineTo(W + step, hz + 2); ctx.closePath(); ctx.fill();
+  }
+  function drawHills(g, hz) {
+    hillLayer(hz, 0.06, 46, rgb(g.hillFar), 0.8, 10);
+    hillLayer(hz, 0.14, 30, rgb(g.hillNear), 3.1, 8);
+    // 对岸树丛：一排细碎树冠
+    var scroll = S.x * 0.2, n0 = Math.floor((scroll - 20) / 13), n1 = Math.floor((scroll + W + 20) / 13);
+    ctx.fillStyle = rgb(mix(g.hillNear, g.ink, 0.18));
+    ctx.beginPath();
+    for (var n = n0; n <= n1; n++) {
+      var r = 4 + hash(n * 1.31) * 6, x = n * 13 - scroll;
+      ctx.moveTo(x + r, hz + 1); ctx.arc(x, hz + 1 - r * 0.6, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  function drawLake(g, hz) {
+    var i, grad = ctx.createLinearGradient(0, hz, 0, hz + LAKE_H);
+    grad.addColorStop(0, rgb(mix(g.lake, g.sky1, 0.3))); grad.addColorStop(1, rgb(g.lake));
+    ctx.fillStyle = grad; ctx.fillRect(0, hz, W, LAKE_H);
+    // 波光：一层慢速视差的短横线
+    ctx.fillStyle = rgb(g.lakeHi);
+    for (i = 0; i < 34; i++) {
+      var f = 0.22 + hash(i + 5) * 0.25;
+      var x = mod(hash(i) * (W + 120) - S.x * f - S.t * (8 + hash(i + 9) * 10), W + 120) - 60;
+      var y = hz + 6 + hash(i + 3) * (LAKE_H - 12);
+      ctx.globalAlpha = (0.22 + 0.3 * Math.abs(Math.sin(S.t * 1.8 + i))) * (1 - S.wet * 0.4);
+      ctx.fillRect(x, y, 10 + hash(i + 5) * 26, 1.6);
+    }
+    // 日 / 月光在湖面上拉出的一列倒影
+    if (sunX >= 0) {
+      ctx.globalAlpha = 0.55 * Math.max(sunA, clamp(S.mood - 1.15, 0, 0.6) / 0.6);
+      ctx.fillStyle = rgb(g.sun);
+      for (i = 0; i < 9; i++) {
+        var depth = (i + 0.5) / 9, rx = sunX + (hash(i + 71) - 0.5) * (14 + depth * 90) - mod(S.t * 9, 6);
+        ctx.fillRect(rx, hz + 3 + depth * (LAKE_H - 8), 8 + depth * 22, 1.8);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = rgb(g.roadLine, 0.5); ctx.fillRect(0, hz + LAKE_H - 1, W, 1.5);   // 近岸线
+  }
+
+  function drawField(g, top, x0, x1) {
+    var z = S.zoom, x, r, n, b;
+    var grad = ctx.createLinearGradient(0, top, 0, anchorY + 10);
+    grad.addColorStop(0, rgb(g.field1)); grad.addColorStop(1, rgb(g.field0));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(wx(x0), top - 1); ctx.lineTo(wx(x1), top - 1);
+    for (x = x1; x >= x0; x -= 6 / z) ctx.lineTo(wx(x), wy(ground(x)));
+    ctx.closePath(); ctx.fill();
+
+    // 田里的草簇与野花：五行由远及近，越近视差越快、个头越大；裁剪在路面以上
+    ctx.save(); ctx.clip();
+    var depth = anchorY - 30 - top, dim = 1 - clamp(S.mood - 1, 0, 1) * 0.5;   // 野花取自调色板，入夜跟着变暗
+    var flowers = [mix(g.roadLine, g.ink, 0.12), mix(g.roadLine, [255, 205, 90], 0.55), mix(g.roadLine, [255, 150, 170], 0.55)];
+    for (r = 0; r < 5; r++) {
+      var t = (r + 0.6) / 5, y = top + depth * t * t, f = 0.3 + 0.62 * t;
+      var gap = 56 + 70 * t, size = (0.55 + t * 0.9) * z;
+      var scroll = S.x * f, n0 = Math.floor((scroll - 40) / gap), n1 = Math.floor((scroll + W + 40) / gap);
+      ctx.strokeStyle = rgb(g.field1, 0.9); ctx.lineWidth = 1.3 * size; ctx.beginPath();
+      for (n = n0; n <= n1; n++) {
+        var jx = n * gap - scroll + (hash(n * 7.1 + r * 13) - 0.5) * gap * 0.8;
+        for (b = -1; b <= 1; b++) {
+          ctx.moveTo(jx, y); ctx.quadraticCurveTo(jx + b * 2 * size, y - 4 * size, jx + b * 4 * size, y - 7 * size);
+        }
+      }
+      ctx.stroke();
+      for (n = n0; n <= n1; n++) {
+        if (hash(n * 3.3 + r * 17) > 0.84) {
+          var fx = n * gap - scroll + (hash(n * 7.1 + r * 13) - 0.5) * gap * 0.8;
+          ctx.fillStyle = rgb(flowers[((n % 3) + 3) % 3], dim);
+          ctx.beginPath(); ctx.arc(fx + 2 * size, y - 8 * size, 2.1 * size, 0, TAU); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPoles(g, x0, x1) {
+    var z = S.zoom, gap = 900, ink = rgb(g.ink), tops = [], n;   // 间距放大：匀速时约 1.4 秒掠过一根，不至于太碎
+    lamps.length = 0;
+    for (n = Math.floor(x0 / gap) - 1; n <= Math.floor(x1 / gap) + 1; n++) {
+      var x = n * gap + 300, px = wx(x), py = wy(ground(x) - 3);
+      lamps.push([px + 31 * z, py - 192 * z, px + 30 * z, py + 2]);
+      ctx.save(); ctx.translate(px, py); ctx.scale(z, z);
+      ctx.strokeStyle = ink; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -190); ctx.quadraticCurveTo(0, -200, 12, -200); ctx.lineTo(30, -196); ctx.stroke();
+      ctx.restore();
+      tops.push([px, py - 186 * z]);
+    }
+    // 电线：两杆之间垂下一道弧
+    ctx.strokeStyle = 'rgba(40,52,64,0.4)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    for (var i = 1; i < tops.length; i++) {
+      ctx.moveTo(tops[i - 1][0], tops[i - 1][1]);
+      ctx.quadraticCurveTo((tops[i - 1][0] + tops[i][0]) / 2, Math.max(tops[i - 1][1], tops[i][1]) + 26 * z, tops[i][0], tops[i][1]);
+    }
+    ctx.stroke();
+  }
+
+  // 路灯：灯头 + 夜间光晕与路面上的一摊灯光（压在路面之上、车轮之下）
+  function drawLamps(night) {
+    var i;
+    for (i = 0; i < lamps.length; i++) {
+      ctx.fillStyle = night > 0.3 ? '#ffe9a8' : '#e3eaec';
+      ctx.beginPath(); ctx.ellipse(lamps[i][0], lamps[i][1], 7, 4.5, 0.1, 0, TAU); ctx.fill();
+    }
+    if (night < 0.02) return;
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < lamps.length; i++) {
+      var L = lamps[i], z = S.zoom;
+      var glow = ctx.createRadialGradient(L[0], L[1], 4, L[0], L[1], 120 * z);
+      glow.addColorStop(0, 'rgba(255,222,150,' + 0.5 * night + ')'); glow.addColorStop(1, 'rgba(255,222,150,0)');
+      ctx.fillStyle = glow; ctx.fillRect(L[0] - 120 * z, L[1] - 120 * z, 240 * z, 240 * z);
+      ctx.save(); ctx.translate(L[2], L[3]); ctx.scale(1, 0.2);
+      ctx.fillStyle = 'rgba(255,226,160,' + 0.26 * night + ')';
+      ctx.beginPath(); ctx.arc(0, 0, 80 * z, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawRoad(g, x0, x1) {
+    var z = S.zoom, x, n;
+    // 路面：沿地形轮廓的一条带
+    ctx.beginPath(); ctx.moveTo(wx(x0), wy(ground(x0)));
+    for (x = x0; x <= x1; x += 6 / z) ctx.lineTo(wx(x), wy(ground(x)));
+    for (x = x1; x >= x0; x -= 6 / z) ctx.lineTo(wx(x), wy(ground(x) + 12));
+    ctx.closePath();
+    ctx.fillStyle = rgb(g.road); ctx.fill();
+    // 路肩亮线
+    ctx.strokeStyle = rgb(g.roadLine, 0.85); ctx.lineWidth = 1.4; ctx.beginPath();
+    ctx.moveTo(wx(x0), wy(ground(x0)));
+    for (x = x0; x <= x1; x += 6 / z) ctx.lineTo(wx(x), wy(ground(x)));
+    ctx.stroke();
+    // 中线虚线，跟着坡度走
+    ctx.strokeStyle = rgb(g.roadLine); ctx.lineWidth = 2.2; ctx.beginPath();
+    for (n = Math.floor(x0 / 64) - 1; n <= Math.floor(x1 / 64) + 1; n++) {
+      var a = n * 64, b = a + 34;
+      ctx.moveTo(wx(a), wy(ground(a) + 6)); ctx.lineTo(wx(b), wy(ground(b) + 6));
+    }
+    ctx.stroke();
+    // 近侧路肩的小草
+    ctx.strokeStyle = rgb(mix(g.field1, g.ink, 0.2)); ctx.lineWidth = 1.6 * z; ctx.beginPath();
+    for (n = Math.floor(x0 / 41) - 1; n <= Math.floor(x1 / 41) + 1; n++) {
+      var gx = n * 41 + hash(n * 9.7) * 24, gy = ground(gx) + 12, sx = wx(gx), sy = wy(gy), s = (3 + hash(n * 4.1) * 3) * z;
+      ctx.moveTo(sx, sy); ctx.lineTo(sx - 2 * s, sy - s); ctx.moveTo(sx, sy); ctx.lineTo(sx + 2.5 * s, sy - s * 0.8);
+    }
+    ctx.stroke();
+  }
+
+  function drawDust(g, night) {
+    if (!dust.length) return;
+    var z = S.zoom;
+    ctx.fillStyle = rgb(g.roadLine, 0.3 * (1 - night * 0.8)); ctx.beginPath();   // 入夜后扬尘基本看不见
+    for (var i = 0; i < dust.length; i++) {
+      var px = wx(dust[i].x), py = wy(dust[i].y), r = dust[i].r * z;
+      ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  function wheel(x, y) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath(); ctx.arc(0, 0, R - 3, 0, TAU); ctx.strokeStyle = '#2a3138'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, R - 8, 0, TAU); ctx.strokeStyle = '#e3eaed'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.rotate(S.wheel);
+    ctx.strokeStyle = 'rgba(96,112,124,0.85)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = i * TAU / 10;
+      ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * (R - 9), Math.sin(a) * (R - 9));
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ff9f1c'; ctx.fillRect(-3, 17, 6, 7); ctx.fillRect(-3, -24, 6, 7);   // 反光片：让转动一眼可见
+    ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, TAU); ctx.fillStyle = '#8d9ba5'; ctx.fill();
+    ctx.restore();
+  }
+
+  function pedal(near, P) {
+    var q = S.crank + (near ? 0 : Math.PI), px = Math.cos(q) * CRANK, py = Math.sin(q) * CRANK;
+    ctx.strokeStyle = near ? '#a6b5bd' : '#77868f'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(px, py); ctx.stroke();
+    ctx.fillStyle = near ? '#2b353d' : '#46525b'; ctx.fillRect(px - 9, py - 2, 18, 4);   // 脚踏始终保持水平
+  }
+
+  // 两节腿 IK：已知髋与脚踝，用余弦定理反推膝盖，膝盖朝前（+x）弯
+  function leg(near, bob, P) {
+    var q = S.crank + (near ? 0 : Math.PI);
+    var px = Math.cos(q) * CRANK, py = Math.sin(q) * CRANK - 3;   // 脚踝落在脚踏上方一点
+    var hx = -18, hy = -73 + bob;
+    var dx = px - hx, dy = py - hy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    var reach = clamp(d, Math.abs(THIGH - SHIN) + 1, THIGH + SHIN - 0.5);   // 够不着时夹紧，保证根号内不为负
+    var along = (THIGH * THIGH - SHIN * SHIN + reach * reach) / (2 * reach);
+    var out = Math.sqrt(Math.max(0, THIGH * THIGH - along * along));
+    var ux = dx / d, uy = dy / d;
+    var kx = hx + ux * along + uy * out, ky = hy + uy * along - ux * out;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = near ? P.leg : P.legFar; ctx.lineWidth = near ? 7 : 6;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = near ? P.legLight : P.legFarLight; ctx.lineWidth = near ? 5.2 : 4.6;
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(px, py); ctx.stroke();
+    // 蹼足
+    ctx.fillStyle = near ? P.leg : P.legFar;
+    ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.lineTo(px + 13, py - 1.5); ctx.lineTo(px + 15, py + 3.5); ctx.lineTo(px - 6, py + 4.5); ctx.closePath(); ctx.fill();
+  }
+
+  function bikeFrame(P) {
+    var ink = P.line, cream = '#f6efdc', i;
+    function tubes(list, color, w) {
+      ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
+      for (var j = 0; j < list.length; j++) { ctx.moveTo(list[j][0], list[j][1]); ctx.lineTo(list[j][2], list[j][3]); }
+      ctx.stroke();
+    }
+    // 挡泥板
+    ctx.strokeStyle = ink; ctx.lineWidth = 5.6;
+    ctx.beginPath(); ctx.arc(-HALF, AXLE_Y, R + 2, -2.6, -0.75); ctx.stroke();
+    ctx.beginPath(); ctx.arc(HALF, AXLE_Y, R + 2, -2.35, -0.25); ctx.stroke();
+    ctx.strokeStyle = cream; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(-HALF, AXLE_Y, R + 2, -2.6, -0.75); ctx.stroke();
+    ctx.beginPath(); ctx.arc(HALF, AXLE_Y, R + 2, -2.35, -0.25); ctx.stroke();
+    // 后飞轮与链条（虚线随踏频流动）
+    ctx.fillStyle = '#6b7882'; ctx.beginPath(); ctx.arc(-HALF, AXLE_Y, 4.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#4c5a64'; ctx.lineWidth = 1.7; ctx.setLineDash([3, 2]); ctx.lineDashOffset = -S.crank * 11;
+    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(-HALF, AXLE_Y - 4.5); ctx.moveTo(0, 11); ctx.lineTo(-HALF, AXLE_Y + 4.5); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    // 前叉、立管、车把（银灰）
+    tubes([[38, -48, 44, -22], [44, -22, HALF, AXLE_Y], [44, -66, 46, -77], [46, -77, 35, -80]], '#b3bfc6', 3.4);
+    // 车架：先描一圈深色轮廓，再压上主色
+    var T = [[0, 0, -HALF, AXLE_Y], [-16, -58, -HALF, AXLE_Y], [0, 0, -16, -58], [0, 0, 38, -48], [-15, -56, 42.7, -62], [44, -66, 38, -48]];
+    tubes(T, ink, 6.6); tubes(T, P.frame, 4);
+    tubes([[-16, -58, -17, -66]], '#b3bfc6', 3.2);
+    // 皮座
+    ctx.fillStyle = '#7a4a2b'; ctx.strokeStyle = ink; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-31, -67); ctx.quadraticCurveTo(-21, -73, -3, -68);
+    ctx.quadraticCurveTo(-5, -63, -17, -64); ctx.quadraticCurveTo(-27, -64, -31, -67); ctx.closePath(); ctx.fill(); ctx.stroke();
+    tubes([[35, -80, 28, -79]], '#5a3a24', 5);   // 把套
+    // 车筐，里面躺着一条鱼，隔几秒扑腾一下
+    ctx.fillStyle = '#d9a866'; ctx.strokeStyle = ink; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(54, -64); ctx.lineTo(80, -64); ctx.lineTo(76, -46); ctx.lineTo(58, -46); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,80,40,0.55)'; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(55.5, -58); ctx.lineTo(78.5, -58); ctx.moveTo(57, -52); ctx.lineTo(77, -52);
+    ctx.moveTo(62, -64); ctx.lineTo(63.5, -46); ctx.moveTo(72, -64); ctx.lineTo(71, -46); ctx.stroke();
+    var flop = Math.pow(Math.max(0, Math.sin(S.t * 2.2)), 6);
+    ctx.save(); ctx.translate(67, -64); ctx.rotate(-0.5 + flop * 0.5);
+    ctx.strokeStyle = ink; ctx.fillStyle = '#c9d6dd';
+    ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(-7, -9); ctx.lineTo(0, -6); ctx.lineTo(7, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    // 车灯：入夜点亮
+    ctx.fillStyle = S.mood > 1.3 ? '#fff3b0' : '#f7f3e0';
+    ctx.beginPath(); ctx.arc(50, -47, 4.6, 0, TAU); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1.4; ctx.stroke();
+    // 车铃：按铃时抖动，并冒出两道声波
+    var shake = S.bell < 0.6 ? Math.sin(S.bell * 46) * 0.3 * (1 - S.bell / 0.6) : 0;
+    ctx.save(); ctx.translate(41, -81); ctx.rotate(shake);
+    ctx.fillStyle = '#f4c542'; ctx.beginPath(); ctx.arc(0, 0, 3.8, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -3.8); ctx.lineTo(0, -5.6); ctx.stroke();
+    ctx.restore();
+    if (S.bell < 0.7) {
+      ctx.strokeStyle = ink.replace(/[^,]+\)$/, (0.9 * (1 - S.bell / 0.7)).toFixed(2) + ')'); ctx.lineWidth = 1.4;
+      for (i = 0; i < 2; i++) {
+        ctx.beginPath(); ctx.arc(41, -84, 6 + mod(S.bell * 46 + i * 11, 22), -2.5, -0.6); ctx.stroke();
+      }
+    }
+  }
+
+  function blinkAmount() {
+    var period = 3.2 + hash(Math.floor(S.t / 4)) * 2, bt = mod(S.t, period);
+    return bt < 0.14 ? Math.sin(bt / 0.14 * Math.PI) : 0;
+  }
+
+  function pelican(bob, P) {
+    var lean = clamp(S.accel * 0.012, -0.07, 0.07) + Math.sin(S.crank * 2) * 0.015 * clamp(S.v / 3, 0, 1);
+    var outline = P.line, jig = clamp(S.v / 3, 0, 1);
+    ctx.save(); ctx.translate(0, bob);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = outline;
+
+    // 尾羽
+    ctx.fillStyle = P.shade;
+    ctx.beginPath(); ctx.moveTo(-30, -106); ctx.lineTo(-57, -118); ctx.lineTo(-50, -105); ctx.lineTo(-61, -100); ctx.lineTo(-46, -92); ctx.lineTo(-28, -92); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // 躯干
+    ctx.save(); ctx.translate(-12, -100); ctx.rotate(-0.28);
+    ctx.beginPath(); ctx.ellipse(0, 0, 31, 23, 0, 0, TAU); ctx.fillStyle = P.white; ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 收拢的翅膀 + 翅尖飞羽
+    ctx.beginPath(); ctx.moveTo(-2, -114); ctx.quadraticCurveTo(-32, -117, -45, -96);
+    ctx.quadraticCurveTo(-34, -85, -14, -88); ctx.quadraticCurveTo(5, -97, -2, -114); ctx.closePath();
+    ctx.fillStyle = P.shade; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = P.feather; ctx.lineWidth = 1.4; ctx.beginPath();
+    ctx.moveTo(-28, -101); ctx.lineTo(-50, -98); ctx.moveTo(-25, -95); ctx.lineTo(-46, -90); ctx.moveTo(-20, -90); ctx.lineTo(-36, -85); ctx.stroke();
+
+    // 颈：先描边再填色，得到一根有轮廓的粗线
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(4, -112); ctx.bezierCurveTo(27, -119, 12, -145, 27, -158);
+    ctx.strokeStyle = outline; ctx.lineWidth = 19; ctx.stroke();
+    ctx.strokeStyle = P.white; ctx.lineWidth = 15.5; ctx.stroke();
+
+    // 头：喙、喉囊、眼睛、草帽整体随加减速轻微点头
+    ctx.save(); ctx.translate(27, -158); ctx.rotate(lean);
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
+    // 喉囊：随蹬踏轻微鼓动
+    ctx.save(); ctx.translate(9, 4); ctx.scale(1, 1 + 0.07 * Math.sin(S.crank * 2) * jig);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(1, 28, 32, 34, 52, 7); ctx.lineTo(54, 5); ctx.closePath();
+    ctx.fillStyle = P.pouch; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(6, 8); ctx.quadraticCurveTo(14, 22, 34, 22); ctx.stroke();
+    ctx.restore();
+    // 上喙
+    ctx.strokeStyle = outline;
+    ctx.beginPath(); ctx.moveTo(8, -6); ctx.lineTo(63, 9); ctx.quadraticCurveTo(67, 11, 63, 13); ctx.lineTo(9, 5); ctx.closePath();
+    ctx.fillStyle = P.beak; ctx.fill(); ctx.stroke();
+    // 头
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fillStyle = P.white; ctx.fill(); ctx.stroke();
+    // 腮红
+    ctx.fillStyle = 'rgba(255,150,140,0.45)'; ctx.beginPath(); ctx.ellipse(-2, 5, 4, 2.4, 0, 0, TAU); ctx.fill();
+    // 眼睛：会眨
+    var k = blinkAmount();
+    ctx.save(); ctx.translate(3, -3); ctx.scale(1, 1 - k * 0.92);
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#22303a'; ctx.beginPath(); ctx.arc(1.3, 0, 2.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(2.1, -1, 0.9, 0, TAU); ctx.fill();
+    ctx.restore();
+    // 草帽：帽冠 → 红帽带（裁在帽冠内）→ 帽檐
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.6; ctx.fillStyle = P.straw;
+    ctx.beginPath(); ctx.moveTo(-11, -10); ctx.bezierCurveTo(-11, -26, 11, -26, 11, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-11, -10); ctx.bezierCurveTo(-11, -26, 11, -26, 11, -10); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = P.band; ctx.fillRect(-12, -15, 24, 4.5); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(0, -10, 19, 5, 0, 0, TAU); ctx.fillStyle = P.straw; ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 扶着车把的翅膀
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-8, -118); ctx.quadraticCurveTo(17, -119, 35, -85); ctx.lineTo(30, -74);
+    ctx.quadraticCurveTo(8, -95, -13, -100); ctx.closePath();
+    ctx.fillStyle = P.white; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(33, -80); ctx.lineTo(26, -78); ctx.moveTo(33, -76); ctx.lineTo(26, -73); ctx.moveTo(32, -72); ctx.lineTo(27, -68); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBike(g, night) {
+    // 迭代出"前后轮同时着地"的车身角；局部原点在中轴，离接地点 28
+    var z = S.zoom, ang = Math.atan(slope(S.x)), xr = 0, xf = 0, i;
+    for (i = 0; i < 3; i++) {
+      xr = S.x - HALF * Math.cos(ang); xf = S.x + HALF * Math.cos(ang);
+      ang = Math.atan2(ground(xf) - ground(xr), xf - xr);
+    }
+    var mx = (xr + xf) / 2, my = (ground(xr) + ground(xf)) / 2;
+    var bx = mx + (R + AXLE_Y) * Math.sin(ang), by = my - (R + AXLE_Y) * Math.cos(ang);
+    var spd = clamp(S.v / 3, 0, 1);
+    var bob = Math.sin(S.crank * 2) * 1.5 * spd + Math.sin(S.t * 21) * 0.35 * clamp(S.v / 10, 0, 1);
+
+    // 地面投影
+    ctx.fillStyle = 'rgba(30,40,50,' + (0.24 * (1 - night * 0.45)) + ')';
+    ctx.save(); ctx.translate(wx(mx), wy(my) + 3 * z); ctx.scale(1, 0.12);
+    ctx.beginPath(); ctx.arc(0, 0, 64 * z, 0, TAU); ctx.fill(); ctx.restore();
+
+    ctx.save(); ctx.translate(wx(bx), wy(by)); ctx.rotate(ang); ctx.scale(z, z);
+    var P = heroTint();
+
+    // 夜间车灯光束（压在最底层）
+    if (night > 0.02) {
+      var beam = ctx.createLinearGradient(52, -50, 240, -50);
+      beam.addColorStop(0, 'rgba(255,240,180,' + 0.4 * night + ')'); beam.addColorStop(1, 'rgba(255,240,180,0)');
+      ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(52, -50); ctx.lineTo(250, -104); ctx.lineTo(250, 14); ctx.closePath(); ctx.fill();
+    }
+
+    // 远侧：牙盘、曲柄、腿（被车架挡住一半）
+    ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.fill();
+    ctx.strokeStyle = P.line; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#5b6872';
+    for (i = 0; i < 5; i++) { var q5 = S.crank + i * TAU / 5; ctx.beginPath(); ctx.arc(Math.cos(q5) * 6, Math.sin(q5) * 6, 1.8, 0, TAU); ctx.fill(); }
+    pedal(false, P);
+    leg(false, bob, P);
+
+    wheel(-HALF, AXLE_Y);
+    wheel(HALF, AXLE_Y);
+    bikeFrame(P);
+    pelican(bob, P);
+    pedal(true, P);
+    leg(true, bob, P);
+    ctx.restore();
+  }
+
+  function reed(x, baseY, s, seed, color, headColor) {
+    ctx.save(); ctx.translate(x, baseY); ctx.scale(s, s);
+    ctx.lineCap = 'round'; ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    var tops = [];
+    for (var i = 0; i < 4; i++) {
+      var sway = Math.sin(S.t * 1.3 + seed + i) * 6, topX = (i - 1.5) * 20 + sway, topY = -92 - hash(seed * 3 + i) * 28;
+      ctx.moveTo((i - 1.5) * 9, 0); ctx.quadraticCurveTo((i - 1.5) * 12, -60, topX, topY);
+      tops.push([topX, topY]);
+    }
+    ctx.stroke();
+    ctx.fillStyle = headColor;   // 香蒲穗
+    for (i = 0; i < 2; i++) { ctx.save(); ctx.translate(tops[i][0], tops[i][1] + 10); ctx.rotate(0.06); ctx.fillRect(-3.2, -13, 6.4, 24); ctx.restore(); }
+    ctx.restore();
+  }
+
+  function drawForeground(g, x0, x1) {
+    var z = S.zoom, x;
+    // 路堤近侧的斜坡
+    ctx.beginPath(); ctx.moveTo(wx(x0), H + 12);
+    for (x = x0; x <= x1; x += 6 / z) ctx.lineTo(wx(x), wy(ground(x) + 12));
+    ctx.lineTo(wx(x1), H + 12); ctx.closePath();
+    ctx.fillStyle = rgb(mix(g.field1, g.ink, 0.28)); ctx.fill();
+    // 芦苇与香蒲：视差比路面快，从镜头前掠过；扎根点与高度在 layout() 里按底栏位置算好
+    var gap = 210, scroll = S.x * 1.3, n0 = Math.floor((scroll - 60) / gap), n1 = Math.floor((scroll + W + 60) / gap);
+    var stalk = rgb(mix(g.field1, g.ink, 0.45)), head = rgb(mix([150, 104, 62], g.ink, 0.25));
+    for (var n = n0; n <= n1; n++) reed(n * gap - scroll + (hash(n * 5.3) - 0.5) * 70, reedBase, reedScale * (0.8 + hash(n * 2.9) * 0.5), n, stalk, head);
+  }
+
+  var glowSprite = null;
+  function drawFireflies(g, top, night) {
+    var a = clamp((night - 0.35) / 0.4, 0, 1) * (1 - S.wet);
+    if (a < 0.01) return;
+    if (glowSprite === null) {
+      glowSprite = false;
+      try {   // 光晕只画一次到离屏画布，之后每帧直接贴图
+        var c = document.createElement('canvas'); c.width = c.height = 32;
+        var g2 = c.getContext('2d'), rg = g2.createRadialGradient(16, 16, 0, 16, 16, 16);
+        rg.addColorStop(0, 'rgba(255,248,170,1)'); rg.addColorStop(0.25, 'rgba(255,236,120,0.55)'); rg.addColorStop(1, 'rgba(255,220,90,0)');
+        g2.fillStyle = rg; g2.fillRect(0, 0, 32, 32); glowSprite = c;
+      } catch (e) { glowSprite = false; }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 22; i++) {
+      var x = mod(hash(i) * (W + 60) - S.x * (0.5 + hash(i + 30) * 0.4) + Math.sin(S.t * 0.6 + i * 1.9) * 22, W + 60) - 30;
+      var y = top + 20 + hash(i + 11) * Math.max(0, anchorY - 40 - top - 20) + Math.sin(S.t * 0.9 + i * 2.7) * 12;
+      ctx.globalAlpha = a * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(S.t * (1.2 + hash(i + 7)) + i * 3.1)));
+      if (glowSprite) ctx.drawImage(glowSprite, x - 16, y - 16, 32, 32);
+      else { ctx.fillStyle = '#fff6a0'; ctx.beginPath(); ctx.arc(x, y, 2, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawRain() {
+    if (S.wet < 0.01) return;
+    ctx.strokeStyle = 'rgba(225,238,248,' + (0.55 * S.wet) + ')'; ctx.lineWidth = 1.4; ctx.beginPath();
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i], x = mod(d.x, W + 80) - 40;
+      ctx.moveTo(x, d.y); ctx.lineTo(x - 0.18 * d.l, d.y - d.l);
+    }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(50,70,100,' + (0.16 * S.wet) + ')'; ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawBellText(g) {
+    if (S.bell > 1.2) return;
+    var k = S.bell / 1.2, a = 1 - k;
+    var x = wx(S.x) + 62 * S.zoom, y = wy(ground(S.x)) - 215 * S.zoom - k * 34;
+    ctx.font = '800 26px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 5; ctx.strokeStyle = rgb(g.ink, a * 0.9); ctx.strokeText('叮铃铃～', x, y);
+    ctx.fillStyle = 'rgba(255,250,224,' + a + ')'; ctx.fillText('叮铃铃～', x, y);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ==================== 9. 音效：多重正弦叠出金属铃声，首次按铃才启用 ==================== */
+  var audio = null;
+  function playBell() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audio) audio = new AC();
+      var p = audio.resume && audio.resume();
+      if (p && p.catch) p.catch(function () {});
+      var t0 = audio.currentTime + 0.01, ratios = [1, 2.76, 5.4], peaks = [0.16, 0.05, 0.018], lifes = [0.75, 0.5, 0.3];
+      for (var hit = 0; hit < 2; hit++) {
+        var at = t0 + hit * 0.14;
+        for (var k = 0; k < 3; k++) {
+          var osc = audio.createOscillator(), amp = audio.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(2093 * (1 + hit * 0.06) * ratios[k], at);
+          amp.gain.setValueAtTime(0.0001, at);
+          amp.gain.exponentialRampToValueAtTime(peaks[k], at + 0.006);
+          amp.gain.exponentialRampToValueAtTime(0.0001, at + lifes[k]);
+          osc.connect(amp); amp.connect(audio.destination);
+          osc.start(at); osc.stop(at + 0.8);
+        }
+      }
+    } catch (e) { /* 没有音频设备：只保留画面上的响铃 */ }
+  }
+
+  /* ==================== 10. 交互 ==================== */
+  function savePrefs() {
+    try { localStorage.setItem(STORE, JSON.stringify({ pedal: S.pedal, mood: S.moodT, rain: S.wetT, zoom: S.near ? 1 : 0 })); } catch (e) { /* 本次有效 */ }
+  }
+  function syncButtons() {
+    pedalBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(parseInt(b.dataset.pedal, 10) === S.pedal)); });
+    brakeBtn.setAttribute('aria-pressed', String(S.brake));
+    brakeBtn.textContent = S.brake ? '松闸' : '刹车';
+    moodBtn.textContent = '时段：' + MOODS[S.moodT];
+    rainBtn.textContent = '天气：' + (S.wetT ? '雨' : '晴'); rainBtn.setAttribute('aria-pressed', String(!!S.wetT));
+    zoomBtn.textContent = '视角：' + (S.near ? '近景' : '远景'); zoomBtn.setAttribute('aria-pressed', String(S.near));
+    savePrefs();
+  }
+  function setPedal(p) { S.pedal = clamp(p | 0, 0, 3); S.brake = false; syncButtons(); }
+  function toggleBrake() { S.brake = !S.brake; syncButtons(); }
+  function nextMood() { S.moodT = (S.moodT + 1) % 3; syncButtons(); }
+  function toggleRain() { S.wetT = S.wetT ? 0 : 1; syncButtons(); }
+  function toggleZoom() { S.near = !S.near; layout(); syncButtons(); }   // 目标缩放由 layout() 按屏宽算出
+  function ring() {
+    S.bell = 0; playBell();
+    bellBtn.classList.remove('ring'); void bellBtn.offsetWidth; bellBtn.classList.add('ring');
+    wake();
+  }
+
+  pedalBtns.forEach(function (b) { b.addEventListener('click', function () { setPedal(parseInt(b.dataset.pedal, 10)); }); });
+  brakeBtn.addEventListener('click', toggleBrake);
+  bellBtn.addEventListener('click', ring);
+  moodBtn.addEventListener('click', nextMood);
+  rainBtn.addEventListener('click', toggleRain);
+  zoomBtn.addEventListener('click', toggleZoom);
+  canvas.addEventListener('click', ring);   // 触屏没有键盘：点一下画面就能按铃
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    switch (e.code) {
+      case 'ArrowUp': case 'KeyW': e.preventDefault(); setPedal(S.pedal + 1); break;
+      case 'ArrowDown': case 'KeyS': e.preventDefault(); setPedal(S.pedal - 1); break;
+      case 'Space':
+        if (e.target && e.target.tagName === 'BUTTON') return;   // 焦点在按钮上时交给按钮自己
+        e.preventDefault(); if (!e.repeat) toggleBrake(); break;
+      case 'KeyB': if (!e.repeat) ring(); break;
+      case 'KeyT': if (!e.repeat) nextMood(); break;
+      case 'KeyR': if (!e.repeat) toggleRain(); break;
+      case 'KeyV': if (!e.repeat) toggleZoom(); break;
+    }
+  });
+
+  /* ==================== 11. 数据面板：节流刷新，文字没变就不碰 DOM ==================== */
+  var hudT = 0, shown = {};
+  function put(id, v) { if (shown[id] !== v) { shown[id] = v; els[id].textContent = v; } }
+  function statusText() {
+    var gr = grade(), pct = Math.abs(Math.round(gr * 100));
+    if (S.brake) return S.v > 0.1 ? '捏闸减速中，车轮快停了' : '已经刹停，松闸再走';
+    if (S.pedal === 0) {
+      // 按实际加速度说话：下坡滑行也可能因为车速高、风阻大而越溜越慢
+      if (coastAccel(S.v) > 0.08) return '下坡溜车，不蹬也在加速';
+      if (S.v < 0.05) return '松脚停车。按 ↑ 或点档位出发';
+      if (gr > 0.03) return '松脚滑行，正逢上坡，越滑越慢';
+      if (gr < -0.03) return '下坡滑行，车速偏高，风阻拖着减速';
+      return '惯性滑行中，慢慢减速';
+    }
+    if (S.v < 0.3) return '起蹬！曲柄转起来了';
+    if (gr > 0.05) return '上坡 ' + pct + '%，腿上吃点力';
+    if (gr < -0.05) return '下坡 ' + pct + '%，顺风顺水';
+    if (S.wet > 0.5) return '下雨了，路滑，握稳车把';
+    return ['慢悠悠，湖风正好', '匀速巡航，芦苇往后倒', '风驰电掣，草帽都吹得晃'][S.pedal - 1];
+  }
+  function updateHud(dt) {
+    hudT += dt;
+    if (hudT < 0.15) return;
+    hudT = 0;
+    put('speed', String(Math.round(S.v * 3.6)));
+    put('cadence', String(Math.round(S.v * PXM / (TAU * R) / GEAR * 60)));
+    var gr = grade();
+    put('slope', (gr > 0.005 ? '+' : gr < -0.005 ? '-' : '') + Math.abs(Math.round(gr * 100)));
+    put('dist', S.dist >= 1000 ? (S.dist / 1000).toFixed(2) : String(Math.floor(S.dist)));
+    put('distUnit', S.dist >= 1000 ? 'km' : 'm');
+    put('status', statusText());
+  }
+
+  /* ==================== 12. 主循环：rAF 驱动，逻辑与绘制分离，后台标签页挂起 ==================== */
+  var raf = 0, last = 0, frames = 0;
+  function frame(now) {
+    raf = 0;
+    var dt = last ? clamp((now - last) / 1000, 0, 0.05) : 0;   // 后台回来或断点续跑时，dt 钳制防止物理炸开
+    last = now;
+    step(dt); render(); updateHud(dt);
+    frames++;
+    if (!document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function wake() { if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    else wake();
+  });
+  window.addEventListener('resize', layout);
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(bar);   // 底栏换行会改变高度 → 重算落点
+
+  // 只读调试句柄（不含敏感信息）
+  window.__ride = function () {
+    return { speed: S.v, dist: S.dist, pedal: S.pedal, brake: S.brake, mood: S.moodT, moodNow: S.mood, rain: S.wetT, rainNow: S.wet, near: S.near, zoomNow: S.zoom, zoomTarget: S.zoomT, x: S.x, frames: frames,
+      heroTop: (anchorY - 212 * S.zoom) * unit, roadTop: anchorY * unit };
+  };
+
+  syncButtons();
+  layout();
+  wake();
+})();
+</script>
+</body>
+</html>
