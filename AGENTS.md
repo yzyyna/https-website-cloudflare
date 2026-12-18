@@ -2,14 +2,17 @@
 
 ## 1. 项目定位与核心架构
 
-- **项目定位**：本项目（`fortrust-static-center`）是基于 Cloudflare Pages 的**纯静态托管站点**，当前仅承载两部分公开内容：根目录 Landing Page 与 `ai/` 纯前端项目集。
+- **项目定位**：本项目（`fortrust-static-center`）是基于 Cloudflare Pages 的**纯静态托管站点**，当前仅承载三部分公开内容：根目录 Landing Page、`ai/` 纯前端项目集与 `zcode/` Token 用量看板。
 - **核心构成**：
   1. **根目录 Landing Page (`index.html`)**：
      - Cloudflare Pages 产品风格的品牌展示页，无内部资源入口、无自动跳转。
   2. **`ai/` AI 纯前端免构建项目集**：
      - 纯原生免构建前端应用（`block-game`、`cyber-potato`、`internet-museum`、`iot-hub`、`learn-lang`、`stellar-fusion`、`tank-battle`）及 `ai/index.html` 聚合门户。
      - 当前为公开静态托管（无服务端密码门，历史上由 `_worker.js` 提供的鉴权已随其移除）。
-  3. **构建方式**：纯静态免构建。`npm run build` 仅为兼容 Cloudflare Pages 构建命令的恒成功 no-op，不做任何实质构建。
+  3. **`zcode/` Token 用量看板**：
+     - 仅含 `zcode-token-usage-curve.html`（Token 用量曲线可视化页面）。
+     - 由定时自动化任务每日生成并提交（commit 均为 `chore(zcode): 更新 Token 用量总览 <日期 时间>` 格式），非人工维护；AI 会话无需主动改动或同步该目录。
+  4. **构建方式**：纯静态免构建。`npm run build` 仅为兼容 Cloudflare Pages 构建命令的恒成功 no-op，不做任何实质构建。
 - **已迁移模块（重要，勿在本仓库重建）**：
   - 原 `fortrust/` 静态资源中心（产品原型、需求文档、测试样例）已于 2026-10 迁移至内网文件服务器 **filer-server**（本地仓库：`/Users/fortrust/Documents/filer-server`）。
   - 新访问入口：`http://192.168.130.88:8888/fortrust`，受独立密码门保护（密码与环境变量见 filer-server 的 `README.md`：`FORTREST_PASSWORD` / `BIG_FILE_PASSWORD` / `AUTH_PASSWORD`）。
