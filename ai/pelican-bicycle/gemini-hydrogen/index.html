@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>鹈鹕海边踩单车</title>
+  <style>
+    /* 全局重置与字体 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-card: rgba(255, 255, 255, 0.72);
+      --border-card: rgba(255, 255, 255, 0.85);
+      --text-main: #1d3557;
+      --text-sub: #457b9d;
+      --accent: #00b4d8;
+      --accent-hover: #0096c7;
+      --accent-orange: #ff8c42;
+      --shadow-card: 0 12px 32px rgba(29, 53, 87, 0.14);
+      --transition-theme: 1.1s ease;
+    }
+
+    body.sunset {
+      --bg-card: rgba(34, 24, 48, 0.68);
+      --border-card: rgba(255, 198, 150, 0.28);
+      --text-main: #fff4e6;
+      --text-sub: #ffd6a5;
+      --accent: #ff9f1c;
+      --accent-hover: #f38b00;
+      --shadow-card: 0 12px 36px rgba(10, 6, 20, 0.45);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #8ecae6;
+      user-select: none;
+    }
+
+    /* 主场景容器 */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg#scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 昼夜渐变过渡 */
+    .theme-transition {
+      transition: fill var(--transition-theme), stop-color var(--transition-theme), opacity var(--transition-theme), stroke var(--transition-theme);
+    }
+
+    /* 顶部标题角标 */
+    .badge-title {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-card);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      transition: background var(--transition-theme), border-color var(--transition-theme), color var(--transition-theme);
+    }
+
+    .badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2ec4b6;
+      box-shadow: 0 0 0 4px rgba(46, 196, 182, 0.22);
+      transition: background 0.3s ease;
+    }
+
+    body.paused .badge-dot {
+      background: #ff6b6b;
+      box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.25);
+    }
+
+    /* 底部玻璃拟态控制栏 */
+    .control-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 16px;
+      max-width: calc(100vw - 24px);
+      border-radius: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card);
+      transition: background var(--transition-theme), border-color var(--transition-theme), box-shadow var(--transition-theme);
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(29, 53, 87, 0.08);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease, color var(--transition-theme);
+      white-space: nowrap;
+    }
+
+    body.sunset .ctrl-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 214, 165, 0.22);
+      color: #fff4e6;
+    }
+
+    .ctrl-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    body.sunset .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(0, 180, 216, 0.35);
+    }
+
+    body.sunset .ctrl-btn.primary {
+      box-shadow: 0 4px 14px rgba(255, 159, 28, 0.4);
+    }
+
+    .ctrl-btn.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .ctrl-btn.fish-btn {
+      background: linear-gradient(135deg, #ff9f1c, #ff7b00);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(255, 123, 0, 0.32);
+    }
+
+    .ctrl-btn.fish-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    /* 速度滑块 */
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(29, 53, 87, 0.06);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background var(--transition-theme), color var(--transition-theme);
+    }
+
+    body.sunset .speed-group {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 214, 165, 0.18);
+    }
+
+    .speed-group input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 96px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(29, 53, 87, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    body.sunset .speed-group input[type="range"] {
+      background: rgba(255, 244, 230, 0.28);
+    }
+
+    .speed-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 0.15s ease;
+    }
+
+    .speed-group input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .speed-group input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .speed-val {
+      min-width: 36px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-sub);
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 680px) {
+      .badge-title {
+        top: 12px;
+        left: 12px;
+        font-size: 13px;
+        padding: 6px 12px;
+      }
+      .control-bar {
+        bottom: 12px;
+        padding: 10px 10px;
+        gap: 7px;
+        border-radius: 20px;
+        width: calc(100vw - 20px);
+      }
+      .ctrl-btn {
+        padding: 8px 11px;
+        font-size: 13px;
+        border-radius: 12px;
+      }
+      .speed-group {
+        width: 100%;
+        justify-content: space-between;
+        order: -1;
+      }
+      .speed-group input[type="range"] {
+        flex: 1;
+        width: auto;
+      }
+    }
+
+    /* 车铃震动动画 */
+    @keyframes bellShake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-18deg); }
+      40% { transform: rotate(16deg); }
+      60% { transform: rotate(-12deg); }
+      80% { transform: rotate(9deg); }
+    }
+    .bell-shaking {
+      transform-origin: 735px 381px;
+      animation: bellShake 0.45s ease-in-out;
+    }
+
+    /* 开心漂浮爱心/星星 */
+    @keyframes floatPop {
+      0% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+      20% { opacity: 1; transform: translate(0, -14px) scale(1.1); }
+      100% { transform: translate(var(--dx, 10px), -72px) scale(0.85); opacity: 0; }
+    }
+    .happy-particle {
+      animation: floatPop 1.25s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* 声波圆圈动画 */
+    @keyframes ringPulse {
+      0% { r: 6; opacity: 0.9; stroke-width: 3.5; }
+      100% { r: 58; opacity: 0; stroke-width: 1; }
+    }
+    .sound-wave {
+      fill: none;
+      stroke: #fff;
+      animation: ringPulse 0.85s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- 左上角简洁标题 -->
+    <div class="badge-title">
+      <span class="badge-dot"></span>
+      <span>鹈鹕海边踩单车</span>
+    </div>
+
+    <!-- 主 SVG 矢量场景：向右骑行（背景向左流动） -->
+    <svg id="scene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- 天空渐变 -->
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="skyStop1" class="theme-transition" offset="0%" stop-color="#48cae4" />
+          <stop id="skyStop2" class="theme-transition" offset="58%" stop-color="#90e0ef" />
+          <stop id="skyStop3" class="theme-transition" offset="100%" stop-color="#fff3d6" />
+        </linearGradient>
+
+        <!-- 大海渐变 -->
+        <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="seaStop1" class="theme-transition" offset="0%" stop-color="#0096c7" />
+          <stop id="seaStop2" class="theme-transition" offset="45%" stop-color="#00b4d8" />
+          <stop id="seaStop3" class="theme-transition" offset="100%" stop-color="#48cae4" />
+        </linearGradient>
+
+        <!-- 太阳光晕 -->
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop id="sunGlow1" class="theme-transition" offset="0%" stop-color="#fff8d6" stop-opacity="0.95" />
+          <stop id="sunGlow2" class="theme-transition" offset="40%" stop-color="#ffd166" stop-opacity="0.4" />
+          <stop id="sunGlow3" class="theme-transition" offset="100%" stop-color="#ffd166" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- 栈道木板渐变 -->
+        <linearGradient id="deckGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop id="deckStop1" class="theme-transition" offset="0%" stop-color="#f2cc8f" />
+          <stop id="deckStop2" class="theme-transition" offset="100%" stop-color="#d4a373" />
+        </linearGradient>
+
+        <!-- 前车灯锥形光束 -->
+        <linearGradient id="headlightGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fff5b8" stop-opacity="0.82" />
+          <stop offset="100%" stop-color="#fff5b8" stop-opacity="0" />
+        </linearGradient>
+
+        <!-- 灯塔光束 -->
+        <linearGradient id="lighthouseBeam" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fff3b0" stop-opacity="0.6" />
+          <stop offset="100%" stop-color="#fff3b0" stop-opacity="0" />
+        </linearGradient>
+
+        <!-- 复古单车车架渐变 -->
+        <linearGradient id="bikeFrameGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2ec4b6" />
+          <stop offset="100%" stop-color="#199e92" />
+        </linearGradient>
+
+        <!-- 鹈鹕喉囊渐变 -->
+        <linearGradient id="pouchGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffb703" />
+          <stop offset="100%" stop-color="#f48c06" />
+        </linearGradient>
+
+        <!-- 鹈鹕身体立体阴影 -->
+        <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="72%" stop-color="#f1f5f9" />
+          <stop offset="100%" stop-color="#dce4ec" />
+        </linearGradient>
+
+        <!-- 脚蹼颜色 -->
+        <linearGradient id="footGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fb8500" />
+          <stop offset="100%" stop-color="#ffb703" />
+        </linearGradient>
+      </defs>
+
+      <!-- 1. 天空背景 -->
+      <rect x="0" y="0" width="1200" height="720" fill="url(#skyGrad)" />
+
+      <!-- 太阳与光晕（日落时下沉变暖） -->
+      <g id="sunGroup" style="transition: transform 1.1s ease;">
+        <circle cx="930" cy="148" r="145" fill="url(#sunGlow)" />
+        <circle id="sunCore" class="theme-transition" cx="930" cy="148" r="46" fill="#fff4bd" />
+      </g>
+
+      <!-- 2. 远处星星（仅日落显示） -->
+      <g id="starsLayer" opacity="0" class="theme-transition">
+        <circle cx="140" cy="70" r="2.2" fill="#fff8d6" />
+        <circle cx="290" cy="115" r="1.6" fill="#fff" />
+        <circle cx="430" cy="58" r="2" fill="#fff8d6" />
+        <circle cx="620" cy="92" r="1.5" fill="#fff" />
+        <circle cx="780" cy="52" r="2.4" fill="#fff8d6" />
+        <circle cx="1060" cy="78" r="1.8" fill="#fff" />
+        <circle cx="1130" cy="140" r="1.4" fill="#fff8d6" />
+      </g>
+
+      <!-- 3. 远景白云视差层 -->
+      <g id="cloudsLayer"></g>
+
+      <!-- 4. 远景海鸥群 -->
+      <g id="gullsLayer"></g>
+
+      <!-- 5. 大海平面 -->
+      <rect x="0" y="395" width="1200" height="165" fill="url(#seaGrad)" />
+
+      <!-- 海面波光反射条 -->
+      <g id="seaSparklesLayer"></g>
+
+      <!-- 6. 远景小岛与灯塔视差层 -->
+      <g id="islandsLayer"></g>
+
+      <!-- 7. 中景椰子树与海边栏杆视差层 -->
+      <g id="palmsLayer"></g>
+      <g id="railingLayer"></g>
+
+      <!-- 8. 近景木质海边栈道 -->
+      <rect x="0" y="546" width="1200" height="174" fill="url(#deckGrad)" />
+      <!-- 栈道上缘高光线 -->
+      <rect x="0" y="546" width="1200" height="8" fill="#faedcd" opacity="0.7" />
+      <!-- 栈道木板缝隙与石纹滚动层 -->
+      <g id="deckPlanksLayer"></g>
+      <!-- 栈道下方投影带 -->
+      <rect x="0" y="612" width="1200" height="108" fill="#9c6644" opacity="0.18" />
+
+      <!-- 9. 速度风线层 -->
+      <g id="windLinesLayer"></g>
+
+      <!-- 10. 地面单车动态阴影 -->
+      <ellipse id="bikeShadow" cx="615" cy="596" rx="185" ry="16" fill="#3a2a1d" opacity="0.22" />
+
+      <!-- ============ 核心主角：复古单车 + 鹈鹕 ============ -->
+      <g id="heroRig">
+        <!-- 远侧翅膀（轻微摆动保持平衡，位于身体后方） -->
+        <g id="backWing">
+          <path d="M555,342 C515,318 468,314 446,336 C458,348 486,356 520,360 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" />
+          <path d="M476,338 C495,335 516,338 534,344" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+        </g>
+
+        <!-- 远侧腿（IK 动态驱动，位于车架后方） -->
+        <g id="backLegGroup">
+          <path id="backThigh" stroke="#d97706" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path id="backShin" stroke="#c96b04" stroke-width="9" stroke-linecap="round" fill="none" />
+          <g id="backFoot">
+            <path d="M-8,-4 L22,2 C26,3 25,9 19,9 L-10,8 C-14,7 -13,-2 -8,-4 Z" fill="#d97706" stroke="#a65400" stroke-width="1.5" />
+          </g>
+        </g>
+
+        <!-- 远侧曲柄与脚踏 -->
+        <g id="backCrankGroup">
+          <line id="backCrankArm" x1="590" y1="505" x2="590" y2="505" stroke="#64748b" stroke-width="6.5" stroke-linecap="round" />
+          <g id="backPedal">
+            <rect x="-15" y="-4" width="30" height="8" rx="3" fill="#334155" />
+            <rect x="-10" y="-2" width="20" height="4" rx="2" fill="#f59e0b" />
+          </g>
+        </g>
+
+        <!-- 复古单车主体（轮心 Y = 528, 半径 = 64） -->
+        <g id="bikeBase">
+          <!-- 后轮 (圆心 475, 528) -->
+          <g id="rearWheel" transform="translate(475, 528)">
+            <g id="rearWheelSpin">
+              <circle r="64" fill="none" stroke="#263238" stroke-width="11" />
+              <circle r="64" fill="none" stroke="#f8f9fa" stroke-width="2" stroke-dasharray="14 26" opacity="0.35" />
+              <circle r="57" fill="none" stroke="#cbd5e1" stroke-width="3.5" />
+              <!-- 辐条由 JS 生成 -->
+              <g id="rearSpokes"></g>
+              <!-- 气门嘴 -->
+              <rect x="-2.5" y="-56" width="5" height="10" rx="1.5" fill="#e63946" />
+              <circle r="9" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
+            </g>
+          </g>
+
+          <!-- 前轮 (圆心 755, 528) -->
+          <g id="frontWheel" transform="translate(755, 528)">
+            <g id="frontWheelSpin">
+              <circle r="64" fill="none" stroke="#263238" stroke-width="11" />
+              <circle r="64" fill="none" stroke="#f8f9fa" stroke-width="2" stroke-dasharray="14 26" opacity="0.35" />
+              <circle r="57" fill="none" stroke="#cbd5e1" stroke-width="3.5" />
+              <g id="frontSpokes"></g>
+              <!-- 气门嘴 -->
+              <rect x="-2.5" y="-56" width="5" height="10" rx="1.5" fill="#e63946" />
+              <circle r="9" fill="#94a3b8" stroke="#334155" stroke-width="2.5" />
+            </g>
+          </g>
+
+          <!-- 挡泥板 -->
+          <path d="M406,522 A70,70 0 0,1 540,498" fill="none" stroke="#2ec4b6" stroke-width="7" stroke-linecap="round" />
+          <path d="M686,498 A70,70 0 0,1 820,522" fill="none" stroke="#2ec4b6" stroke-width="7" stroke-linecap="round" />
+
+          <!-- 链条 -->
+          <line x1="475" y1="517" x2="590" y2="486" stroke="#475569" stroke-width="3" stroke-dasharray="6 4" />
+          <line x1="475" y1="539" x2="590" y2="524" stroke="#475569" stroke-width="3" stroke-dasharray="6 4" />
+
+          <!-- 经典复古青蓝车架 -->
+          <g stroke="url(#bikeFrameGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <!-- 后下叉 -->
+            <line x1="475" y1="528" x2="590" y2="505" stroke-width="8" />
+            <!-- 后上叉 -->
+            <line x1="475" y1="528" x2="545" y2="412" stroke-width="7.5" />
+            <!-- 立管 -->
+            <line x1="590" y1="505" x2="540" y2="395" />
+            <!-- 下管 -->
+            <line x1="590" y1="505" x2="718" y2="424" />
+            <!-- 复古弧形上管 -->
+            <path d="M546,414 Q632,422 712,402" />
+            <!-- 前叉 -->
+            <line x1="708" y1="388" x2="755" y2="528" stroke-width="9" />
+          </g>
+
+          <!-- 座管与皮质车座 -->
+          <line x1="540" y1="395" x2="532" y2="366" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round" />
+          <path d="M500,362 C518,354 554,356 566,364 C562,374 510,375 500,362 Z" fill="#8d5524" stroke="#5c3310" stroke-width="2" />
+
+          <!-- 车把立管与把手 -->
+          <path d="M708,388 L698,354 C696,346 686,342 668,348" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 棕色把套 -->
+          <line x1="674" y1="346" x2="652" y2="352" stroke="#8d5524" stroke-width="11" stroke-linecap="round" />
+
+          <!-- 车铃 -->
+          <g id="bikeBell">
+            <path d="M684,344 C684,332 702,332 702,344 Z" fill="#ffd166" stroke="#d97706" stroke-width="1.8" />
+            <circle cx="693" cy="333" r="2.2" fill="#d97706" />
+          </g>
+          <!-- 声波容器 -->
+          <g id="soundWavesLayer" transform="translate(693, 338)"></g>
+
+          <!-- 前车灯与日落光束 -->
+          <g id="headlightGroup">
+            <polygon id="headlightBeam" class="theme-transition" points="736,412 1060,340 1060,555 736,426" fill="url(#headlightGrad)" opacity="0" />
+            <path d="M722,410 L738,408 L738,430 L722,428 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <ellipse id="headlightLens" class="theme-transition" cx="739" cy="419" rx="4" ry="10" fill="#e2e8f0" />
+          </g>
+
+          <!-- 车前小藤篮（装着一条露尾巴的小银鱼） -->
+          <g id="frontBasket" transform="translate(718, 378)">
+            <!-- 露出的小银鱼尾巴 -->
+            <g id="basketFish">
+              <path d="M40,8 C46,-8 58,-12 63,-4 C58,2 56,8 50,12 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+              <path d="M60,-8 L72,-14 L67,-2 L74,4 L58,2 Z" fill="#94a3b8" stroke="#64748b" stroke-width="1.4" stroke-linejoin="round" />
+            </g>
+            <!-- 固定支架 -->
+            <line x1="-10" y1="8" x2="2" y2="8" stroke="#64748b" stroke-width="4" stroke-linecap="round" />
+            <!-- 藤篮主体 -->
+            <path d="M0,4 L58,4 L50,48 L8,48 Z" fill="#d4a373" stroke="#9c6644" stroke-width="2.5" stroke-linejoin="round" />
+            <!-- 编织网格纹 -->
+            <line x1="3" y1="18" x2="55" y2="18" stroke="#b07d4f" stroke-width="2" />
+            <line x1="5" y1="32" x2="53" y2="32" stroke="#b07d4f" stroke-width="2" />
+            <line x1="18" y1="6" x2="20" y2="47" stroke="#b07d4f" stroke-width="2" />
+            <line x1="38" y1="6" x2="36" y2="47" stroke="#b07d4f" stroke-width="2" />
+            <!-- 篮口加粗 -->
+            <rect x="-3" y="0" width="64" height="8" rx="4" fill="#e6ccb2" stroke="#9c6644" stroke-width="2" />
+          </g>
+
+          <!-- 链轮牙盘（中心 590, 505） -->
+          <g id="chainring" transform="translate(590, 505)">
+            <circle r="20" fill="#cbd5e1" stroke="#475569" stroke-width="3" />
+            <circle r="13" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4" />
+            <circle r="6" fill="#475569" />
+          </g>
+        </g>
+
+        <!-- ============ 鹈鹕身体、头部与大喉囊 ============ -->
+        <g id="pelicanBodyGroup">
+          <!-- 可爱圆润白尾巴 -->
+          <path d="M510,332 C486,322 468,328 456,344 C474,352 496,352 516,346 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" />
+
+          <!-- 肥胖可爱的躯干 -->
+          <path d="M506,336 C506,278 552,254 598,270 C634,282 646,326 626,356 C606,382 544,386 516,362 Z" fill="url(#bodyGrad)" stroke="#cbd5e1" stroke-width="2.5" stroke-linejoin="round" />
+
+          <!-- 软萌脖颈与头部 -->
+          <g id="pelicanHeadGroup">
+            <!-- 脖子 -->
+            <path d="M578,292 C588,256 604,224 624,206 C648,186 680,192 686,222 C692,248 670,278 634,306 Z" fill="url(#bodyGrad)" stroke="#cbd5e1" stroke-width="2.5" stroke-linejoin="round" />
+
+            <!-- 头顶一撮小呆毛 -->
+            <path id="tuftHair" d="M636,196 C628,176 614,174 610,184 C618,184 626,188 630,198 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" />
+            <path d="M645,193 C644,174 634,170 628,176 C634,180 638,186 640,194 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.8" stroke-linejoin="round" />
+
+            <!-- 标志性超大橘黄色下颌喉囊（可随颠簸/吞鱼晃动膨胀） -->
+            <g id="pouchGroup">
+              <path id="pouchPath" d="M666,228 L774,234 C762,286 716,304 674,282 C660,274 656,250 666,228 Z" fill="url(#pouchGrad)" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 喉囊温柔高光 -->
+              <path d="M680,248 C692,268 716,276 742,264" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+            </g>
+
+            <!-- 上长喙（投喂时微微张开） -->
+            <g id="upperBeakGroup">
+              <path d="M666,214 C702,210 744,216 782,226 C788,228 789,235 782,237 L666,228 Z" fill="#ffb703" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 喙尖可爱小弯钩 -->
+              <path d="M778,226 C788,228 791,238 783,242 C779,243 777,236 778,226 Z" fill="#fb8500" stroke="#c2410c" stroke-width="1.5" />
+              <!-- 鼻孔小点 -->
+              <ellipse cx="690" cy="219" rx="3" ry="1.6" fill="#b45309" />
+            </g>
+
+            <!-- 灵动眨动的大眼睛 -->
+            <g id="eyeGroup" transform="translate(648, 218)">
+              <circle r="9.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+              <circle cx="2" cy="0" r="5" fill="#1e293b" />
+              <circle cx="3.8" cy="-2" r="2" fill="#ffffff" />
+              <!-- 眨眼眼皮（JS 控制 scaleY） -->
+              <ellipse id="eyelid" cx="0" cy="-1" rx="10" ry="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" style="transform: scaleY(0); transform-origin: center;" />
+            </g>
+
+            <!-- 可爱腮红 -->
+            <ellipse cx="638" cy="236" rx="9" ry="5" fill="#ff9ebb" opacity="0.52" />
+          </g>
+        </g>
+
+        <!-- 近侧曲柄与脚踏 -->
+        <g id="frontCrankGroup">
+          <line id="frontCrankArm" x1="590" y1="505" x2="590" y2="505" stroke="#94a3b8" stroke-width="7.5" stroke-linecap="round" />
+          <g id="frontPedal">
+            <rect x="-15" y="-4" width="30" height="8" rx="3" fill="#1e293b" />
+            <rect x="-10" y="-2" width="20" height="4" rx="2" fill="#ffd166" />
+          </g>
+        </g>
+
+        <!-- 近侧腿（IK 动态驱动，踩踏圆周绝不脱节） -->
+        <g id="frontLegGroup">
+          <path id="frontThigh" stroke="#fb8500" stroke-width="12" stroke-linecap="round" fill="none" />
+          <path id="frontShin" stroke="#f59e0b" stroke-width="9.5" stroke-linecap="round" fill="none" />
+          <g id="frontFoot">
+            <path d="M-9,-4 L24,2 C28,3 27,10 20,10 L-11,9 C-15,8 -14,-2 -9,-4 Z" fill="url(#footGrad)" stroke="#c2410c" stroke-width="1.6" />
+            <!-- 脚蹼小纹理 -->
+            <line x1="2" y1="2" x2="18" y2="5" stroke="#d97706" stroke-width="1.4" stroke-linecap="round" />
+          </g>
+        </g>
+
+        <!-- 近侧翅膀（扶着车把） -->
+        <g id="frontWingGroup">
+          <path id="frontWing" d="M562,312 C594,306 632,320 660,348 C652,360 618,366 576,356 C552,350 546,320 562,312 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M582,328 C606,330 628,338 646,348" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M578,340 C600,344 618,350 634,354" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+        </g>
+      </g>
+
+      <!-- 11. 投喂小鱼动画与开心爱心粒子层 -->
+      <g id="fxLayer"></g>
+    </svg>
+
+    <!-- 底部圆角玻璃拟态互动控制栏 -->
+    <div class="control-bar" role="region" aria-label="互动控制栏">
+      <button id="togglePlayBtn" class="ctrl-btn primary" type="button">
+        <span id="playIcon">⏸️</span>
+        <span id="playLabel">暂停</span>
+      </button>
+
+      <div class="speed-group">
+        <span>速度</span>
+        <input id="speedSlider" type="range" min="0.2" max="3.0" step="0.1" value="1.0" aria-label="骑行速度" />
+        <span id="speedValue" class="speed-val">1.0x</span>
+      </div>
+
+      <button id="bellBtn" class="ctrl-btn" type="button">
+        <span>🔔</span>
+        <span>按车铃</span>
+      </button>
+
+      <button id="feedBtn" class="ctrl-btn fish-btn" type="button">
+        <span>🐟</span>
+        <span>投喂小鱼</span>
+      </button>
+
+      <button id="themeBtn" class="ctrl-btn" type="button">
+        <span id="themeIcon">🌅</span>
+        <span id="themeLabel">温柔日落</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      function el(tag, attrs = {}, parent = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, v);
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      // ================= 状态变量 =================
+      let isPlaying = true;
+      let speedMultiplier = 1.0;
+      let isSunset = false;
+      let crankAngle = 0; // 曲柄旋转弧度
+      let worldOffset = 0; // 世界滚动基准
+      let lastTime = performance.now();
+
+      // 喉囊晃动与投喂动画状态
+      let pouchScaleBoost = 0;
+      let beakOpenAmount = 0;
+      let activeFish = null; // { t, startX, startY }
+      let blinkTimer = 2.4;
+      let blinkPhase = 0;
+
+      // 几何常量（单车与腿部 IK）
+      const BB = { x: 590, y: 505 };   // 中轴圆心
+      const CRANK_R = 29;              // 曲柄半径
+      const WHEEL_R = 64;              // 车轮半径
+      const HIP = { x: 562, y: 368 };  // 髋关节基准（会随颠簸微调）
+      const THIGH_LEN = 88;            // 大腿长度
+      const SHIN_LEN = 92;             // 小腿长度
+
+      // DOM 引用
+      const rearSpokes = document.getElementById("rearSpokes");
+      const frontSpokes = document.getElementById("frontSpokes");
+      const rearWheelSpin = document.getElementById("rearWheelSpin");
+      const frontWheelSpin = document.getElementById("frontWheelSpin");
+      const chainring = document.getElementById("chainring");
+
+      const frontCrankArm = document.getElementById("frontCrankArm");
+      const frontPedal = document.getElementById("frontPedal");
+      const backCrankArm = document.getElementById("backCrankArm");
+      const backPedal = document.getElementById("backPedal");
+
+      const frontThigh = document.getElementById("frontThigh");
+      const frontShin = document.getElementById("frontShin");
+      const frontFoot = document.getElementById("frontFoot");
+      const backThigh = document.getElementById("backThigh");
+      const backShin = document.getElementById("backShin");
+      const backFoot = document.getElementById("backFoot");
+
+      const pelicanBodyGroup = document.getElementById("pelicanBodyGroup");
+      const pouchGroup = document.getElementById("pouchGroup");
+      const upperBeakGroup = document.getElementById("upperBeakGroup");
+      const backWing = document.getElementById("backWing");
+      const frontWing = document.getElementById("frontWing");
+      const eyelid = document.getElementById("eyelid");
+      const bikeBell = document.getElementById("bikeBell");
+      const soundWavesLayer = document.getElementById("soundWavesLayer");
+      const fxLayer = document.getElementById("fxLayer");
+
+      // ================= 1. 生成车轮细辐条 =================
+      function buildSpokes(parent) {
+        const count = 16;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const x2 = Math.cos(a) * 56;
+          const y2 = Math.sin(a) * 56;
+          el("line", {
+            x1: 0, y1: 0, x2: x2.toFixed(1), y2: y2.toFixed(1),
+            stroke: "#94a3b8", "stroke-width": 1.4, opacity: 0.9
+          }, parent);
+        }
+      }
+      buildSpokes(rearSpokes);
+      buildSpokes(frontSpokes);
+
+      // ================= 2. 构建视差海滨背景 =================
+      const cloudsLayer = document.getElementById("cloudsLayer");
+      const clouds = [
+        { x: 180, y: 110, s: 1.0, spd: 0.12 },
+        { x: 540, y: 80, s: 0.78, spd: 0.08 },
+        { x: 860, y: 138, s: 1.15, spd: 0.15 },
+        { x: 1180, y: 95, s: 0.9, spd: 0.1 }
+      ].map(c => {
+        const g = el("g", { opacity: "0.92" }, cloudsLayer);
+        el("path", {
+          d: "M-48,14 C-66,14 -72,-10 -50,-14 C-46,-36 -18,-42 -2,-26 C12,-44 46,-36 46,-12 C68,-10 66,14 44,14 Z",
+          fill: "#ffffff",
+          class: "theme-transition cloud-fill"
+        }, g);
+        return { ...c, g };
+      });
+
+      // 海鸥
+      const gullsLayer = document.getElementById("gullsLayer");
+      const gulls = [
+        { x: 260, y: 190, s: 0.95, spd: 0.25, phase: 0 },
+        { x: 760, y: 165, s: 0.75, spd: 0.2, phase: 2.1 },
+        { x: 1020, y: 225, s: 0.85, spd: 0.28, phase: 4.2 }
+      ].map(b => {
+        const path = el("path", {
+          fill: "none",
+          stroke: "#ffffff",
+          "stroke-width": 2.6,
+          "stroke-linecap": "round"
+        }, gullsLayer);
+        return { ...b, path };
+      });
+
+      // 海面波光
+      const seaSparklesLayer = document.getElementById("seaSparklesLayer");
+      const sparkles = [];
+      for (let i = 0; i < 20; i++) {
+        const w = 22 + (i % 4) * 18;
+        const x = (i * 73) % 1280;
+        const y = 410 + (i % 7) * 20;
+        const rect = el("rect", {
+          x, y, width: w, height: 3.5, rx: 2,
+          fill: "#ffffff", opacity: (0.25 + (i % 3) * 0.16).toFixed(2)
+        }, seaSparklesLayer);
+        sparkles.push({ rect, x, y, w, spd: 0.25 + (y - 400) / 520 });
+      }
+
+      // 远景小岛与灯塔
+      const islandsLayer = document.getElementById("islandsLayer");
+      const islandGroup = el("g", {}, islandsLayer);
+      // 柔和绿色小岛轮廓
+      el("path", {
+        d: "M-120,398 Q-40,335 60,362 Q125,380 180,398 Z",
+        fill: "#52b788",
+        class: "theme-transition island-fill"
+      }, islandGroup);
+      // 灯塔
+      el("path", { d: "M42,364 L54,282 L76,282 L88,364 Z", fill: "#f8f9fa", stroke: "#cbd5e1", "stroke-width": 1.5 }, islandGroup);
+      el("path", { d: "M47,334 L83,334 L80,312 L50,312 Z", fill: "#e63946" }, islandGroup);
+      el("rect", { x: 52, y: 266, width: 26, height: 16, rx: 2, fill: "#ffd166" }, islandGroup);
+      el("path", { d: "M46,266 L65,244 L84,266 Z", fill: "#e63946" }, islandGroup);
+      // 灯塔旋转光束（日落显亮）
+      const lighthouseBeam = el("polygon", {
+        points: "65,274 280,220 280,330",
+        fill: "url(#lighthouseBeam)",
+        opacity: 0,
+        class: "theme-transition"
+      }, islandGroup);
+      let islandX = 320;
+
+      // 中景椰子树
+      const palmsLayer = document.getElementById("palmsLayer");
+      function createPalm(xPos, scale) {
+        const g = el("g", {}, palmsLayer);
+        // 树干
+        el("path", {
+          d: "M0,0 Q14,-70 -8,-148",
+          fill: "none", stroke: "#8d5524", "stroke-width": 13, "stroke-linecap": "round"
+        }, g);
+        // 椰子叶
+        const leaves = el("g", { transform: "translate(-8, -148)" }, g);
+        const leafPaths = [
+          "M0,0 Q-38,-26 -68,10 Q-34,-6 0,0",
+          "M0,0 Q-48,-8 -66,34 Q-32,8 0,0",
+          "M0,0 Q-16,-48 16,-60 Q2,-28 0,0",
+          "M0,0 Q36,-32 68,2 Q32,-10 0,0",
+          "M0,0 Q44,-6 62,36 Q26,8 0,0"
+        ];
+        leafPaths.forEach(d => {
+          el("path", { d, fill: "#2a9d8f", class: "theme-transition palm-fill" }, leaves);
+        });
+        el("circle", { cx: -4, cy: 6, r: 5.5, fill: "#6f4518" }, leaves);
+        el("circle", { cx: 6, cy: 8, r: 5, fill: "#5c3310" }, leaves);
+        return { g, x: xPos, scale };
+      }
+      const palms = [
+        createPalm(180, 0.92),
+        createPalm(680, 1.05),
+        createPalm(1140, 0.88)
+      ];
+
+      // 中景海边木栏杆
+      const railingLayer = document.getElementById("railingLayer");
+      el("rect", { x: 0, y: 492, width: 1200, height: 10, fill: "#f4f1de", stroke: "#d4a373", "stroke-width": 1.2 }, railingLayer);
+      el("rect", { x: 0, y: 520, width: 1200, height: 7, fill: "#e9d8a6", opacity: 0.9 }, railingLayer);
+      const posts = [];
+      for (let i = 0; i < 15; i++) {
+        const rect = el("rect", {
+          x: i * 95, y: 484, width: 13, height: 64, rx: 3,
+          fill: "#faedcd", stroke: "#cfa370", "stroke-width": 1.5
+        }, railingLayer);
+        posts.push({ rect, x: i * 95 });
+      }
+
+      // 近景栈道木板缝隙
+      const deckPlanksLayer = document.getElementById("deckPlanksLayer");
+      const planks = [];
+      for (let i = 0; i < 18; i++) {
+        const line = el("line", {
+          x1: i * 76, y1: 554, x2: i * 76 - 26, y2: 720,
+          stroke: "#bc8a5f", "stroke-width": 2.5, opacity: 0.45
+        }, deckPlanksLayer);
+        planks.push({ line, x: i * 76 });
+      }
+
+      // 风速线条
+      const windLinesLayer = document.getElementById("windLinesLayer");
+      const windLines = [];
+      for (let i = 0; i < 6; i++) {
+        const line = el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 0,
+          stroke: "#ffffff", "stroke-width": 2.2, "stroke-linecap": "round", opacity: 0
+        }, windLinesLayer);
+        windLines.push({
+          line,
+          x: Math.random() * 1200,
+          y: 160 + i * 68,
+          len: 36 + Math.random() * 44
+        });
+      }
+
+      // ================= 3. 双骨逆运动学（IK）精准求解 =================
+      function solveLegIK(hip, pedal, L1, L2) {
+        const dx = pedal.x - hip.x;
+        const dy = pedal.y - hip.y;
+        const maxDist = L1 + L2 - 0.5;
+        const minDist = Math.abs(L1 - L2) + 0.5;
+        const d = Math.max(minDist, Math.min(maxDist, Math.hypot(dx, dy)));
+
+        const baseAngle = Math.atan2(dy, dx);
+        const cosAlpha = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+        const alpha = Math.acos(Math.max(-1, Math.min(1, cosAlpha)));
+
+        // 骑行时膝盖朝前方（-alpha 在 Y 轴向下坐标系下使膝盖向前屈）
+        const kneeAngle = baseAngle - alpha;
+        return {
+          x: hip.x + Math.cos(kneeAngle) * L1,
+          y: hip.y + Math.sin(kneeAngle) * L1
+        };
+      }
+
+      // ================= 4. 主动画循环 =================
+      function tick(now) {
+        const rawDt = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+        if (isPlaying) {
+          const angularSpeed = 4.2 * speedMultiplier; // 脚踏角速度
+          crankAngle += angularSpeed * dt;
+          worldOffset += 220 * speedMultiplier * dt;
+        }
+
+        // 1) 车轮与牙盘旋转
+        const wheelDeg = ((crankAngle * 1.45) * 180) / Math.PI;
+        rearWheelSpin.setAttribute("transform", `rotate(${wheelDeg})`);
+        frontWheelSpin.setAttribute("transform", `rotate(${wheelDeg})`);
+        chainring.setAttribute("transform", `translate(${BB.x}, ${BB.y}) rotate(${(crankAngle * 180) / Math.PI})`);
+
+        // 2) 身体与喉囊的颠簸律动
+        const bounce = isPlaying ? Math.sin(crankAngle * 2) * 3.8 : 0;
+        const headBob = isPlaying ? Math.cos(crankAngle * 2) * 2.2 : 0;
+        pelicanBodyGroup.setAttribute("transform", `translate(0, ${bounce.toFixed(2)})`);
+
+        // 喉囊弹性回弹
+        pouchScaleBoost = Math.max(0, pouchScaleBoost - dt * 1.8);
+        beakOpenAmount = Math.max(0, beakOpenAmount - dt * 2.6);
+        const pouchJiggle = isPlaying ? Math.sin(crankAngle * 2 - 0.6) * 2.8 : 0;
+        const ps = 1 + pouchScaleBoost * 0.34;
+        pouchGroup.setAttribute(
+          "transform",
+          `translate(670, 232) scale(${(1 + pouchScaleBoost * 0.12).toFixed(3)}, ${ps.toFixed(3)}) rotate(${pouchJiggle.toFixed(2)}) translate(-670, -232)`
+        );
+        upperBeakGroup.setAttribute(
+          "transform",
+          `rotate(${(-beakOpenAmount * 14).toFixed(2)}, 668, 224)`
+        );
+
+        // 翅膀微摆
+        const backWingRot = isPlaying ? Math.sin(crankAngle * 2) * 8 : 0;
+        backWing.setAttribute("transform", `rotate(${backWingRot.toFixed(2)}, 548, 342)`);
+        frontWing.setAttribute("transform", `translate(0, ${(bounce * 0.4).toFixed(2)})`);
+
+        // 3) 眨眼动画
+        blinkTimer -= dt;
+        if (blinkTimer <= 0) {
+          blinkPhase += dt * 7;
+          const sy = Math.sin(Math.min(Math.PI, blinkPhase));
+          eyelid.style.transform = `scaleY(${Math.max(0, sy).toFixed(2)})`;
+          if (blinkPhase >= Math.PI) {
+            blinkPhase = 0;
+            eyelid.style.transform = "scaleY(0)";
+            blinkTimer = 2.6 + Math.random() * 2.8;
+          }
+        }
+
+        // 4) 左右腿 IK 精准联动脚踏
+        const currentHip = { x: HIP.x, y: HIP.y + bounce };
+
+        const updateLeg = (angle, armEl, pedalEl, thighEl, shinEl, footEl) => {
+          const px = BB.x + Math.cos(angle) * CRANK_R;
+          const py = BB.y + Math.sin(angle) * CRANK_R;
+
+          armEl.setAttribute("x2", px.toFixed(1));
+          armEl.setAttribute("y2", py.toFixed(1));
+          pedalEl.setAttribute("transform", `translate(${px.toFixed(1)}, ${py.toFixed(1)})`);
+
+          const knee = solveLegIK(currentHip, { x: px, y: py }, THIGH_LEN, SHIN_LEN);
+          thighEl.setAttribute("d", `M${currentHip.x.toFixed(1)},${currentHip.y.toFixed(1)} L${knee.x.toFixed(1)},${knee.y.toFixed(1)}`);
+          shinEl.setAttribute("d", `M${knee.x.toFixed(1)},${knee.y.toFixed(1)} L${px.toFixed(1)},${(py - 4).toFixed(1)}`);
+
+          // 大脚蹼贴合脚踏，随踩踏轻微上下俯仰
+          const footTilt = Math.sin(angle) * 7;
+          footEl.setAttribute("transform", `translate(${(px - 2).toFixed(1)}, ${(py - 7).toFixed(1)}) rotate(${footTilt.toFixed(1)})`);
+        };
+
+        updateLeg(crankAngle, frontCrankArm, frontPedal, frontThigh, frontShin, frontFoot);
+        updateLeg(crankAngle + Math.PI, backCrankArm, backPedal, backThigh, backShin, backFoot);
+
+        // 5) 视差滚动背景（向左滚动 = 单车向右前进）
+        clouds.forEach(c => {
+          if (isPlaying) c.x -= c.spd * 75 * speedMultiplier * dt;
+          if (c.x < -120) c.x = 1320;
+          c.g.setAttribute("transform", `translate(${c.x.toFixed(1)}, ${c.y}) scale(${c.s})`);
+        });
+
+        gulls.forEach(b => {
+          if (isPlaying) b.x -= b.spd * 100 * speedMultiplier * dt;
+          if (b.x < -60) b.x = 1260;
+          const flap = Math.sin(now * 0.006 + b.phase) * 7 * b.s;
+          const y = b.y + Math.sin(now * 0.002 + b.phase) * 6;
+          b.path.setAttribute(
+            "d",
+            `M${(b.x - 16 * b.s).toFixed(1)},${(y + flap).toFixed(1)} Q${(b.x - 6 * b.s).toFixed(1)},${(y - 9 * b.s).toFixed(1)} ${b.x.toFixed(1)},${y.toFixed(1)} Q${(b.x + 6 * b.s).toFixed(1)},${(y - 9 * b.s).toFixed(1)} ${(b.x + 16 * b.s).toFixed(1)},${(y + flap).toFixed(1)}`
+          );
+        });
+
+        sparkles.forEach(s => {
+          if (isPlaying) s.x -= s.spd * 90 * speedMultiplier * dt;
+          if (s.x < -80) s.x = 1240;
+          s.rect.setAttribute("x", s.x.toFixed(1));
+        });
+
+        if (isPlaying) islandX -= 22 * speedMultiplier * dt;
+        if (islandX < -260) islandX = 1340;
+        islandGroup.setAttribute("transform", `translate(${islandX.toFixed(1)}, 0)`);
+
+        palms.forEach(p => {
+          if (isPlaying) p.x -= 95 * speedMultiplier * dt;
+          if (p.x < -140) p.x = 1340;
+          p.g.setAttribute("transform", `translate(${p.x.toFixed(1)}, 548) scale(${p.scale})`);
+        });
+
+        posts.forEach(p => {
+          if (isPlaying) p.x -= 145 * speedMultiplier * dt;
+          if (p.x < -30) p.x += 15 * 95;
+          p.rect.setAttribute("x", p.x.toFixed(1));
+        });
+
+        planks.forEach(p => {
+          if (isPlaying) p.x -= 220 * speedMultiplier * dt;
+          if (p.x < -40) p.x += 18 * 76;
+          p.line.setAttribute("x1", p.x.toFixed(1));
+          p.line.setAttribute("x2", (p.x - 26).toFixed(1));
+        });
+
+        // 风速线条
+        const windOpacity = Math.max(0, Math.min(0.62, (speedMultiplier - 0.6) * 0.3));
+        windLines.forEach(w => {
+          if (isPlaying) w.x -= (260 + 200 * speedMultiplier) * dt;
+          if (w.x < -120) {
+            w.x = 1240 + Math.random() * 200;
+            w.y = 140 + Math.random() * 340;
+          }
+          w.line.setAttribute("x1", w.x.toFixed(1));
+          w.line.setAttribute("y1", w.y.toFixed(1));
+          w.line.setAttribute("x2", (w.x + w.len * speedMultiplier * 0.7).toFixed(1));
+          w.line.setAttribute("y2", w.y.toFixed(1));
+          w.line.setAttribute("opacity", isPlaying ? windOpacity.toFixed(2) : "0");
+        });
+
+        // 6) 投喂小鱼抛物线动画
+        if (activeFish) {
+          activeFish.t += dt * 1.45;
+          const t = Math.min(1, activeFish.t);
+          const targetX = 710;
+          const targetY = 238 + bounce;
+          const x = activeFish.startX + (targetX - activeFish.startX) * t;
+          const arcY = activeFish.startY + (targetY - activeFish.startY) * t - Math.sin(t * Math.PI) * 180;
+          const rot = -35 + t * 115;
+          activeFish.node.setAttribute("transform", `translate(${x.toFixed(1)}, ${arcY.toFixed(1)}) rotate(${rot.toFixed(1)})`);
+
+          if (t > 0.45) beakOpenAmount = Math.max(beakOpenAmount, 0.95);
+          if (t >= 1) {
+            activeFish.node.remove();
+            activeFish = null;
+            pouchScaleBoost = 1.0;
+            beakOpenAmount = 0.2;
+            spawnHappyParticles(695, 200 + bounce);
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      // ================= 5. Web Audio API 清脆车铃音效 =================
+      let audioCtx = null;
+      function playBellSound() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          // 模拟金属自行车铃双音“叮铃铃”
+          const freqs = [1568, 2093, 3136];
+          [0, 0.14].forEach(delay => {
+            freqs.forEach((f, idx) => {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(f, now + delay);
+              gain.gain.setValueAtTime(0.14 / (idx + 1), now + delay);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + 0.55);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now + delay);
+              osc.stop(now + delay + 0.58);
+            });
+          });
+        } catch (err) {
+          // 忽略无音频设备环境错误
+        }
+      }
+
+      // 开心爱心/小星星粒子
+      function spawnHappyParticles(cx, cy) {
+        const shapes = ["❤️", "⭐", "✨", "💙"];
+        for (let i = 0; i < 4; i++) {
+          const text = el("text", {
+            x: cx + (i - 1.5) * 18,
+            y: cy + (i % 2) * 8,
+            "font-size": 20 + (i % 2) * 6,
+            class: "happy-particle"
+          }, fxLayer);
+          text.style.setProperty("--dx", `${(i - 1.5) * 26}px`);
+          text.textContent = shapes[i % shapes.length];
+          setTimeout(() => text.remove(), 1300);
+        }
+      }
+
+      // ================= 6. 互动按钮事件绑定 =================
+      const togglePlayBtn = document.getElementById("togglePlayBtn");
+      const playIcon = document.getElementById("playIcon");
+      const playLabel = document.getElementById("playLabel");
+      const speedSlider = document.getElementById("speedSlider");
+      const speedValue = document.getElementById("speedValue");
+      const bellBtn = document.getElementById("bellBtn");
+      const feedBtn = document.getElementById("feedBtn");
+      const themeBtn = document.getElementById("themeBtn");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeLabel = document.getElementById("themeLabel");
+
+      togglePlayBtn.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        document.body.classList.toggle("paused", !isPlaying);
+        playIcon.textContent = isPlaying ? "⏸️" : "▶️";
+        playLabel.textContent = isPlaying ? "暂停" : "继续";
+      });
+
+      speedSlider.addEventListener("input", e => {
+        speedMultiplier = parseFloat(e.target.value);
+        speedValue.textContent = `${speedMultiplier.toFixed(1)}x`;
+      });
+
+      bellBtn.addEventListener("click", () => {
+        playBellSound();
+        bikeBell.classList.remove("bell-shaking");
+        void bikeBell.offsetWidth;
+        bikeBell.classList.add("bell-shaking");
+
+        const w1 = el("circle", { cx: 0, cy: 0, r: 6, class: "sound-wave" }, soundWavesLayer);
+        setTimeout(() => {
+          const w2 = el("circle", { cx: 0, cy: 0, r: 6, class: "sound-wave" }, soundWavesLayer);
+          setTimeout(() => w2.remove(), 900);
+        }, 160);
+        setTimeout(() => w1.remove(), 900);
+      });
+
+      feedBtn.addEventListener("click", () => {
+        if (activeFish) activeFish.node.remove();
+        const fishG = el("g", {}, fxLayer);
+        el("ellipse", { cx: 0, cy: 0, rx: 18, ry: 9, fill: "#cbd5e1", stroke: "#475569", "stroke-width": 1.6 }, fishG);
+        el("path", { d: "M-16,0 L-29,-9 L-25,0 L-29,9 Z", fill: "#94a3b8", stroke: "#475569", "stroke-width": 1.4, "stroke-linejoin": "round" }, fishG);
+        el("circle", { cx: 10, cy: -2, r: 2.2, fill: "#1e293b" }, fishG);
+        el("path", { d: "M2,-8 Q0,-16 -7,-11", fill: "#94a3b8" }, fishG);
+
+        activeFish = {
+          node: fishG,
+          t: 0,
+          startX: 960,
+          startY: 500
+        };
+      });
+
+      themeBtn.addEventListener("click", () => {
+        isSunset = !isSunset;
+        document.body.classList.toggle("sunset", isSunset);
+
+        document.getElementById("skyStop1").setAttribute("stop-color", isSunset ? "#3c1b5c" : "#48cae4");
+        document.getElementById("skyStop2").setAttribute("stop-color", isSunset ? "#c8553d" : "#90e0ef");
+        document.getElementById("skyStop3").setAttribute("stop-color", isSunset ? "#ffb703" : "#fff3d6");
+
+        document.getElementById("seaStop1").setAttribute("stop-color", isSunset ? "#2b2d42" : "#0096c7");
+        document.getElementById("seaStop2").setAttribute("stop-color", isSunset ? "#5f3d68" : "#00b4d8");
+        document.getElementById("seaStop3").setAttribute("stop-color", isSunset ? "#e07a5f" : "#48cae4");
+
+        document.getElementById("sunGroup").setAttribute("transform", isSunset ? "translate(0, 215)" : "translate(0, 0)");
+        document.getElementById("sunCore").setAttribute("fill", isSunset ? "#ff9f1c" : "#fff4bd");
+        document.getElementById("sunGlow1").setAttribute("stop-color", isSunset ? "#ff7b00" : "#fff8d6");
+        document.getElementById("sunGlow2").setAttribute("stop-color", isSunset ? "#e63946" : "#ffd166");
+
+        document.getElementById("starsLayer").setAttribute("opacity", isSunset ? "0.9" : "0");
+        document.getElementById("headlightBeam").setAttribute("opacity", isSunset ? "1" : "0");
+        document.getElementById("headlightLens").setAttribute("fill", isSunset ? "#fff3b0" : "#e2e8f0");
+        lighthouseBeam.setAttribute("opacity", isSunset ? "0.92" : "0");
+
+        document.getElementById("deckStop1").setAttribute("stop-color", isSunset ? "#c9976d" : "#f2cc8f");
+        document.getElementById("deckStop2").setAttribute("stop-color", isSunset ? "#8c5c3e" : "#d4a373");
+
+        document.querySelectorAll(".cloud-fill").forEach(n => n.setAttribute("fill", isSunset ? "#ffd6ba" : "#ffffff"));
+        document.querySelectorAll(".island-fill").forEach(n => n.setAttribute("fill", isSunset ? "#3d405b" : "#52b788"));
+        document.querySelectorAll(".palm-fill").forEach(n => n.setAttribute("fill", isSunset ? "#1d3557" : "#2a9d8f"));
+
+        themeIcon.textContent = isSunset ? "☀️" : "🌅";
+        themeLabel.textContent = isSunset ? "晴朗白天" : "温柔日落";
+      });
+
+      // 启动主循环
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
