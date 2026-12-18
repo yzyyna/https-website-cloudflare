@@ -393,3 +393,5 @@ date,model_id,requests,total_tokens
 2026-12-17,group/glm,278,53035655
 2026-12-17,codex/gpt-6.2-sol,103,9639585
 2026-12-17,codex/gpt-6.3-astra,149,6958615
+2026-12-18,group/glm,101,20659083
+2026-12-18,codex/gpt-6.3-astra,30,1518196
