@@ -510,7 +510,7 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
     },
     {
       key: "glm54", name: "GLM 5.4", model: "account:bigmodel-start-plan/GLM-5.4",
-      dir: "glm-5.4", bytes: 56795, lines: 1063,
+      dir: "glm-5.4", bytes: 57008, lines: 1069,
       tech: "Canvas 2D 湖堤场景 + 解析地形 + 双节腿 IK",
       features: ["昼夜雨三态调色", "四档踩踏+刹停", "双节腿 IK 蹬踏", "车铃合成+拟声词", "远近视角自适应", "偏好本机记忆"],
       note: "2026-12-19 由当前会话 GLM-5.4 按同题提示词写成，经无头 Chrome 多视口实测并修正（卡片重叠、滑行文案与实际加速度一致、窄屏自适应缩放）；音效未实听、真机触屏未实测。"
@@ -825,6 +825,7 @@ footer code { font-family: var(--mono); color: #b9c9e4; }
   });
 
   document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;   // 让开浏览器/系统的组合键（如 Cmd+←→ 历史导航）
     if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();

@@ -107,10 +107,7 @@
     .stat { width: 60px; }
     .status { top: calc(max(12px, env(safe-area-inset-top)) + 86px); }
   }
-  /* 横屏矮屏：高度金贵，状态条放回顶排中间的空档，把整条画面高度让给主角 */
-  @media (max-height: 480px) and (min-width: 600px) and (max-width: 720px) {
-    .status { top: max(12px, env(safe-area-inset-top)); max-width: calc(100vw - 412px); }
-  }
+  /* 横屏矮屏（≥721px 宽）：状态条放回顶排中间的空档，把整条画面高度让给主角 */
   @media (max-height: 480px) and (min-width: 721px) {
     .status { top: max(12px, env(safe-area-inset-top)); max-width: calc(100vw - 530px); }
   }
@@ -230,6 +227,7 @@
     speed: $('speed'), cadence: $('cadence'), slope: $('slopeVal'), dist: $('dist'), distUnit: $('distUnit'), status: $('status')
   };
   var bar = $('bar');
+  var topEl = { brand: document.querySelector('.brand'), stats: document.querySelector('.stats'), status: $('status') };
   var pedalBtns = Array.prototype.slice.call(document.querySelectorAll('[data-pedal]'));
   var brakeBtn = $('brake'), bellBtn = $('bell'), moodBtn = $('mood'), rainBtn = $('rain'), zoomBtn = $('zoom');
 
@@ -290,8 +288,12 @@
     unit = h / H;
     W = w / unit;
     var lift = (bar.offsetHeight + (parseFloat(getComputedStyle(bar).bottom) || 0)) / unit;   // 底栏占掉的高度
-    // 顶部卡片与状态条的下沿（断点同 CSS）；横屏矮屏状态条回到顶排，只按卡片高度算
-    var topH = (h <= 480 && w >= 600 ? 84 : w <= 400 ? 136 : w <= 720 ? 102 : w <= 960 ? 120 : 84) / unit;
+    // 顶排三张卡（标题/数据/状态）的实际下沿：按真实位置算，自动适配安全区、断点与文案换行
+    var topH = Math.max(
+      topEl.brand.getBoundingClientRect().bottom,
+      topEl.stats.getBoundingClientRect().bottom,
+      topEl.status.getBoundingClientRect().bottom
+    ) / unit;
     anchorY = Math.min(600, H - lift - (H - lift - topH < 330 ? 44 : 78));   // 让整车落在底栏上方；矮屏少留前景
     document.body.style.setProperty('--bar-h', (lift * unit) + 'px');
     // 视角：远景随屏宽自适应，宽屏放大主角、窄屏保证整车放得下；近景再拉近
@@ -963,7 +965,11 @@
     zoomBtn.textContent = '视角：' + (S.near ? '近景' : '远景'); zoomBtn.setAttribute('aria-pressed', String(S.near));
     savePrefs();
   }
-  function setPedal(p) { S.pedal = clamp(p | 0, 0, 3); S.brake = false; syncButtons(); }
+  function setPedal(p) {
+    p = clamp(p | 0, 0, 3);
+    if (p === S.pedal && !S.brake) return;   // 档位没变也没捏闸：什么都不动，不重写按钮与存储
+    S.pedal = p; S.brake = false; syncButtons();
+  }
   function toggleBrake() { S.brake = !S.brake; syncButtons(); }
   function nextMood() { S.moodT = (S.moodT + 1) % 3; syncButtons(); }
   function toggleRain() { S.wetT = S.wetT ? 0 : 1; syncButtons(); }
@@ -985,8 +991,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.code) {
-      case 'ArrowUp': case 'KeyW': e.preventDefault(); setPedal(S.pedal + 1); break;
-      case 'ArrowDown': case 'KeyS': e.preventDefault(); setPedal(S.pedal - 1); break;
+      case 'ArrowUp': case 'KeyW': e.preventDefault(); if (!e.repeat) setPedal(S.pedal + 1); break;
+      case 'ArrowDown': case 'KeyS': e.preventDefault(); if (!e.repeat) setPedal(S.pedal - 1); break;
       case 'Space':
         if (e.target && e.target.tagName === 'BUTTON') return;   // 焦点在按钮上时交给按钮自己
         e.preventDefault(); if (!e.repeat) toggleBrake(); break;
