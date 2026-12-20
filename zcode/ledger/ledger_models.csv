@@ -397,3 +397,4 @@ date,model_id,requests,total_tokens
 2026-12-18,GLM-5.4,46,13058419
 2026-12-18,codex/gpt-6.3-astra,190,11107371
 2026-12-19,group/glm,217,30356481
+2026-12-20,group/glm,24,1034610
