@@ -398,3 +398,6 @@ date,model_id,requests,total_tokens
 2026-12-18,codex/gpt-6.3-astra,190,11107371
 2026-12-19,group/glm,217,30356481
 2026-12-20,group/glm,24,1034610
+2026-12-21,GLM,52,11037141
+2026-12-21,codex/gpt-6.1-terra,79,10408924
+2026-12-21,group/glm,54,4996485
