@@ -41,13 +41,14 @@
 | `block-game` | 体素方块 3D 沙盒 | WebGL 1.0 + 区块化剔除 + 双通道光照 + 昼夜循环 + 物理防穿透 | 15 个普通 `<script>` 按依赖序加载（全局 `MC`）；新增模块须同步 `index.html` 引入顺序 |
 | `cyber-potato` | 赛博电子土豆 | 像素宠物 + 状态机离线推演 + Web Audio | `js/` 五个普通模块；CSS 分 style/potato/anim 三层 |
 | `internet-museum` | 互联网考古馆 | 1998~2099 展厅 + 纯代码拨号音效 + 遗迹修复与 6 彩蛋 | ES Module 源码在 `js/`、`js/eras/`；交付物 `js/app.bundle.js` 由 `build.js` 生成 |
-| `iot-hub` | 实时数据调度控制台 | 5 万级设备虚拟列表 + 命令模式 Undo/Redo | 单文件 `index.html`（约 1.1k 行） |
+| `iot-hub` | 实时数据调度控制台 | 5 万级设备虚拟列表 + 命令模式 Undo/Redo | 单文件 `index.html`（约 1.3k 行） |
 | `learn-lang` | 多语种学习平台 | 3D 翻转闪卡 + 本地纯 SVG 动态头像 + 活跃度图表 | `index.html` + `js/app.js` + `css/style.css`；hash 路由六视图 SPA |
 | `stellar-fusion` | 3D 星际能源监控中心 | WebGL2 + 多模型（Gemini/GLM/MuseSpark）归并对照 | 共享内核 `src/core.js` + 页面壳 `src/shells/`，`build.js` 生成三份单文件（生成物勿手改）；聚合页 iframe 切换预览 |
-| `tank-battle` | 3D 坦克大战进化版 | WebGL 1.0 + 多视角 + 5 大关卡/泰坦 BOSS + 合成音效 | 单文件 `index.html`（约 3.7k 行，10 个编号逻辑区） |
+| `tank-battle` | 3D 坦克大战进化版 | WebGL 1.0 + 多视角 + 5 大关卡/泰坦 BOSS + 合成音效 | 单文件 `index.html`（约 5.0k 行，10 个编号逻辑区） |
 | `cell-defense` | 细胞防线：微观免疫战 | Canvas 2D + 阿米巴软体物理 + 吞噬消化 + 基因融合 + 血液微流控 | 6 个普通 `<script>` 按依赖序加载（全局解耦）；双击即玩 |
 | `loop-heist` | 时光回放小偷 | 回合制潜行 + 循环录像幽灵 + Canvas 2D + 合成音效 | `js/levels.js`→`sim.js`→`audio.js`→`render.js`→`main.js`；`node loop-heist/test.js` 内核单测 |
 | `pelican-bicycle` | 鹈鹕踩单车十版对标 | 同题 Prompt + 十版独立单文件 + 盲评聚合 | **前六版已定版冻结（2026-11）**；2026-12-18 经用户确认先后增补第 7 版 `gemini-hydrogen/`、第 8 版 `spark-1.3/` 与第 9 版 `gpt-6.3-astra/`（均为外部产出逐字节原样收录），2026-12-19 增补第 10 版 `glm-5.4/`（当前会话 GLM-5.4 按同题提示词生成，经无头 Chrome 实测修正）并登记聚合页，此后目录整体再冻结；六个同题样本仍以首轮产出为准，后续迭代一律另起新目录，不得覆盖本目录 |
+| `echo-self` | 昨日之我：时间循环合作解谜 | 回声逐帧录制重演 + 单向平台/压力板/活人板/幽灵砖 + Canvas 2D + 合成音效 | 单文件 `index.html`；DPR 自适应缩放 + 触屏虚拟按键 + localStorage 进度存档（v1 键白名单校验）；双击即玩 |
 
 ## 5. 新子应用接入（按序完成，缺一不可）
 

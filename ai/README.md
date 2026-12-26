@@ -24,6 +24,7 @@
 | [`cell-defense`](./cell-defense/) | **细胞防线：微观免疫战**（阿米巴软体物理 + 吞噬消化 + 基因融合变异 + 血液微流控） | 原创微观塔防 | 纯 HTML5 Canvas + Web Audio 原生合成 |
 | [`loop-heist`](./loop-heist/) | **时光回放小偷**（回合制潜行解谜，每次行动录成幽灵重放，幽灵替你踩压力板） | 原创趣味解谜 | 纯 HTML5 + CSS3 + Canvas 2D + Web Audio 原生合成 |
 | [`pelican-bicycle`](./pelican-bicycle/) | **鹈鹕踩单车 · 十版对标**（GLM / Kimi / Step / MiniMax / DeepSeek / Gemini 3.8 Flash 六版同题盲评，另收录 Gemini Hydrogen 海边版、Spark 1.3 黄油醍醐版、GPT 6.3 Astra 海风骑行版与 GLM 5.4 湖堤骑行版） | `magpie` 六模型同题 + 外部收录 + GLM 5.4 本仓生成 | 各版独立单文件：纯 HTML5 + Canvas/SVG/CSS + Web Audio |
+| [`echo-self`](./echo-self/) | **昨日之我**（时间循环合作平台解谜：操作被逐帧录成回声，过去的你替你踩板垫脚，和自己组队通关 9 关） | 原创趣味解谜 | 纯 HTML5 Canvas 2D + Web Audio 原生合成 |
 
 ---
 
@@ -47,3 +48,4 @@
    - [http://localhost:8080/cell-defense/](http://localhost:8080/cell-defense/)（细胞防线 · 微观免疫战）
    - [http://localhost:8080/loop-heist/](http://localhost:8080/loop-heist/)（时光回放小偷）
    - [http://localhost:8080/pelican-bicycle/](http://localhost:8080/pelican-bicycle/)（鹈鹕踩单车 · 十版对标，含盲评打分）
+   - [http://localhost:8080/echo-self/](http://localhost:8080/echo-self/)（昨日之我 · Echo Self）
