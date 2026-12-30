@@ -26,6 +26,8 @@
 | [`pelican-bicycle`](./pelican-bicycle/) | **鹈鹕踩单车 · 十版对标**（GLM / Kimi / Step / MiniMax / DeepSeek / Gemini 3.8 Flash 六版同题盲评，另收录 Gemini Hydrogen 海边版、Spark 1.3 黄油醍醐版、GPT 6.3 Astra 海风骑行版与 GLM 5.4 湖堤骑行版） | `magpie` 六模型同题 + 外部收录 + GLM 5.4 本仓生成 | 各版独立单文件：纯 HTML5 + Canvas/SVG/CSS + Web Audio |
 | [`echo-self`](./echo-self/) | **昨日之我**（时间循环合作平台解谜：操作被逐帧录成回声，过去的你替你踩板垫脚，和自己组队通关 9 关） | 原创趣味解谜 | 纯 HTML5 Canvas 2D + Web Audio 原生合成 |
 | [`dragons-wake`](./dragons-wake/) | **游龙引**（国风画圈封灵：牵引白龙画闭环围住魇灵，三境十五波 + 首领战 + 十种赐福 + 长夜试炼，插画原声全内联） | 外部收录（GPT Astra 6.3） | 单文件纯 HTML5 Canvas 2D + Web Audio（全资产 Data URI 内联） |
+| [`tide-postman`](./tide-postman/) | **环潮邮差**（潮汐轨道解谜：每走一步潮水转动轨道并带走船一格，借对齐瞬间逆潮跳轨穿越暗礁收信标，点亮灯塔，8 航段金印挑战） | 外部收录（GPT 6.3 Astra） | 单文件纯 HTML5 + Canvas 海图 + SVG/DOM 界面 |
+| [`dragonfall`](./dragonfall/) | **斩龙 · DRAGONFALL**（国风反弹动作战：凝时慢放 + 划剑连斩反弹龙焰 + 绝返双倍伤害，三重龙甲处决逆鳞，三重天劫 + 无尽劫，龙与云海全程序化绘制） | 外部收录（GPT 6.3 Astra） | 单文件纯 HTML5 Canvas 2D + Web Audio 合成 |
 
 ---
 
@@ -51,3 +53,5 @@
    - [http://localhost:8080/pelican-bicycle/](http://localhost:8080/pelican-bicycle/)（鹈鹕踩单车 · 十版对标，含盲评打分）
    - [http://localhost:8080/echo-self/](http://localhost:8080/echo-self/)（昨日之我 · Echo Self）
    - [http://localhost:8080/dragons-wake/](http://localhost:8080/dragons-wake/)（游龙引 · Dragon's Wake）
+   - [http://localhost:8080/tide-postman/](http://localhost:8080/tide-postman/)（环潮邮差）
+   - [http://localhost:8080/dragonfall/](http://localhost:8080/dragonfall/)（斩龙 · DRAGONFALL）

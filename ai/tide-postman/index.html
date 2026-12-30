@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b171d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b171d'/><path d='M12.5 24 14.5 10h3l2 14z' fill='%23f6cd8b'/><path d='M16 4.5 19.5 9h-7z' fill='%23ffa18d'/><path d='M6 27.5h20' stroke='%2394ebde' stroke-width='2' stroke-linecap='round'/></svg>">
+<title>环潮邮差</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b171d;
+    --surface: #12232b;
+    --surface-deep: #0d1d24;
+    --surface-raised: #1a3038;
+    --border: #304850;
+    --line: #263d46;
+    --fg: #f1eee5;
+    --muted: #aabfc1;
+    --accent: #f6cd8b;
+    --accent-ink: #292016;
+    --signal: #94ebde;
+    --danger: #ffa18d;
+    --chart-light: #153743;
+    --chart-deep: #091b24;
+    --font-display: "Songti SC", STSong, "Noto Serif CJK SC", SimSun, Georgia, serif;
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+    --font-numbers: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    --text-small: 13px;
+    --text-body: 14px;
+    --radius: 13px;
+    --shell: 1264px;
+    --gutter: clamp(16px, 4vw, 36px);
+    --gap: 16px;
+    --panel-pad: 21px;
+    --quick: 150ms;
+    --ease: cubic-bezier(.2, .75, .2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at 47% 0%, #142630 0, var(--bg) 52%);
+    color: var(--fg);
+    font: var(--text-body)/1.6 var(--font-body);
+  }
+  button { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+  button, dialog { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button[aria-disabled="true"] { cursor: default; }
+  h1, h2, p { margin: 0; }
+  .symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .icon { width: 20px; height: 20px; flex: none; vertical-align: middle; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .shell { width: min(100% - var(--gutter) * 2, var(--shell)); margin-inline: auto; }
+
+  .masthead {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding-block: 25px 23px;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; }
+  .brand-mark {
+    display: grid; place-items: center; width: 55px; height: 55px; flex: none;
+    color: var(--accent); border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface-deep);
+  }
+  .brand-mark svg { width: 40px; height: 40px; }
+  h1 {
+    font: 700 clamp(27px, 3.2vw, 39px)/1.1 var(--font-display);
+    letter-spacing: -.025em;
+  }
+  .brand p { margin-top: 4px; color: var(--muted); font-size: var(--text-small); }
+  .mast-actions { display: flex; gap: 8px; }
+  .utility, .text-button, .primary, .secondary, .close-dialog {
+    display: inline-flex; justify-content: center; align-items: center; gap: 7px;
+    min-height: 44px; padding: 7px 12px; border: 1px solid var(--border);
+    border-radius: 7px; background: var(--surface-deep);
+    transition: background var(--quick), border-color var(--quick), color var(--quick);
+  }
+  .utility .icon, .text-button .icon { width: 17px; height: 17px; }
+  .utility:hover, .secondary:hover, .close-dialog:hover { background: var(--surface-raised); }
+  .utility[aria-pressed="true"] { color: var(--signal); }
+
+  .game {
+    display: grid; gap: var(--gap);
+    grid-template-columns: minmax(0, 1fr) clamp(314px, 28vw, 354px);
+    grid-template-areas: "board mission" "board helm" "routes routes";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-bottom: 22px;
+  }
+  .panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+  .board {
+    grid-area: board; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--surface-deep);
+  }
+  .board-head, .board-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 17px;
+  }
+  .board-head { border-bottom: 1px solid var(--line); }
+  .board-head h2, .helm h2, .routes h2 {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 15px; line-height: 1.4; font-weight: 600;
+  }
+  .board-head h2 .icon { color: var(--signal); width: 17px; height: 17px; }
+  .ring-speeds { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 12px; }
+  .ring-speeds span { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); font-size: var(--text-small); }
+  .ring-speeds .icon { width: 14px; height: 14px; color: var(--signal); }
+  .phase { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--text-small); }
+  .phase strong {
+    color: var(--fg); font: 600 13px/1.3 var(--font-numbers); min-width: 28px;
+    padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; text-align: center;
+  }
+  .plot {
+    position: relative; min-height: clamp(414px, 41vw, 544px);
+    background: var(--chart-deep); isolation: isolate;
+  }
+  .plot::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 44px rgba(1, 10, 16, .36);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+  canvas.is-target { cursor: pointer; }
+  .board-foot { min-height: 43px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 17px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: var(--text-small); }
+  .legend .icon { width: 16px; height: 16px; }
+  .legend .ship-key, .legend .gate-key { color: var(--accent); }
+  .legend .signal-key { color: var(--signal); }
+  .legend .reef-key { color: var(--danger); }
+  .board-tip { color: var(--muted); font-size: var(--text-small); }
+
+  .mission { grid-area: mission; padding: var(--panel-pad); background: var(--surface); }
+  .mission-meta, .readout, .score-line, .helm-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 9px;
+  }
+  .mission-meta { color: var(--accent); font-size: var(--text-small); }
+  .mission-meta b, .readout b, .score-line b, .routes-count b { font-family: var(--font-numbers); font-weight: 600; }
+  .mission-meta .best { color: var(--muted); }
+  .mission-meta .best b { color: var(--fg); }
+  .mission h2 { margin-top: 6px; font: 700 clamp(31px, 3vw, 43px)/1.17 var(--font-display); letter-spacing: -.025em; }
+  .brief { margin-top: 9px; min-height: 3.2em; color: var(--muted); }
+  .cargo {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-block: 1px solid var(--line); padding-block: 10px; margin-top: 14px;
+  }
+  .cargo .readout { justify-content: flex-start; }
+  .cargo b { color: var(--signal); }
+  .cargo-gems { display: flex; gap: 6px; }
+  .cargo-gems .icon { color: #638b90; width: 18px; height: 18px; }
+  .cargo-gems .loaded { color: var(--signal); filter: drop-shadow(0 0 5px rgba(148, 235, 222, .37)); }
+  .fuel { margin-top: 13px; }
+  .readout { font-size: var(--text-small); }
+  .readout b { font-size: 15px; }
+  .reserve.low { color: var(--danger); }
+  .fuel-meter { display: flex; gap: 3px; margin-top: 7px; }
+  .fuel-meter i { flex: 1; min-width: 0; height: 5px; border-radius: 1px; background: var(--border); }
+  .fuel-meter i.live { background: var(--signal); opacity: .79; }
+  .fuel-meter.low i.live { background: var(--danger); }
+  .score-line { margin-top: 7px; font-size: var(--text-small); color: var(--muted); }
+  .score-line span:first-child { display: inline-flex; align-items: center; gap: 5px; }
+  .score-line .icon { width: 15px; height: 15px; color: var(--accent); }
+  .score-line b { color: var(--fg); }
+
+  .helm {
+    grid-area: helm; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 12px; padding: 16px var(--panel-pad) 12px; background: var(--surface);
+  }
+  .helm-head span { color: var(--muted); font-size: var(--text-small); }
+  .moves, .tide-controls { display: grid; gap: 6px; }
+  .moves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tide-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
+  .tide-controls.no-lock { grid-template-columns: minmax(0, 1fr); }
+  .command {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; min-height: 64px; padding: 8px 2px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface-deep); font-size: var(--text-small); font-weight: 550;
+    transition: background var(--quick), border-color var(--quick), transform var(--quick);
+  }
+  .command .icon { color: var(--signal); }
+  .command kbd { position: absolute; right: 5px; top: 4px; }
+  kbd {
+    display: inline-block; border: 1px solid var(--border); border-radius: 3px;
+    padding: 0 4px; font: 12px/1.4 var(--font-numbers); color: var(--muted);
+  }
+  .command[aria-disabled="true"] { color: var(--muted); background: var(--surface); border-style: dashed; }
+  .command[aria-disabled="true"] .icon { color: var(--muted); opacity: .66; }
+  .command:not([aria-disabled="true"]):hover { background: var(--surface-raised); border-color: var(--signal); }
+  .command:not([aria-disabled="true"]):active { transform: translateY(2px); }
+  .command.recommended { color: var(--accent); border-color: var(--accent); background: #2b2c27; }
+  .command.recommended .icon { color: var(--accent); }
+  .command.risky .icon { color: var(--danger); }
+  .tide-controls .command { flex-direction: row; gap: 6px; min-height: 45px; padding-inline: 6px; }
+  .tide-controls .command .icon { width: 17px; height: 17px; }
+  .tide-controls .command kbd { position: static; margin-left: 1px; }
+  .lock[aria-pressed="true"] { background: var(--surface-raised); border-color: var(--signal); }
+  .lock-count { color: var(--signal); font: 600 12px/1.4 var(--font-numbers); }
+  .status {
+    display: flex; align-items: flex-start; gap: 8px; padding: 9px 9px 9px 11px;
+    min-height: 51px; background: #10252c; border-radius: 6px;
+    color: var(--signal); font-size: var(--text-small);
+  }
+  .status .icon { width: 15px; height: 15px; margin-top: 3px; }
+  .status[data-tone="danger"] { background: #34262a; color: var(--danger); }
+  .status[data-tone="win"] { background: #2b2c27; color: var(--accent); }
+  .helm-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .text-button { padding-inline: 3px; border-color: transparent; background: transparent; color: var(--muted); font-size: var(--text-small); }
+  .text-button:hover { background: var(--surface-raised); color: var(--fg); }
+  .text-button:disabled { color: #82999e; cursor: default; background: transparent; }
+  .next-route { width: 100%; }
+
+  .routes {
+    grid-area: routes; display: flex; align-items: center; justify-content: space-between; gap: 15px;
+    padding: 8px 12px 8px 17px; background: var(--surface-deep);
+  }
+  .routes-head { display: flex; align-items: baseline; gap: 9px; flex: none; }
+  .routes-count { color: var(--muted); font-size: var(--text-small); }
+  .routes-count b { color: var(--fg); }
+  .route-list { display: grid; grid-template-columns: repeat(8, minmax(46px, 1fr)); gap: 6px; flex: 1; max-width: 783px; }
+  .route {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 44px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface);
+    color: var(--muted); font: 600 13px/1.3 var(--font-numbers);
+    transition: background var(--quick), border-color var(--quick), color var(--quick);
+  }
+  .route .icon { width: 13px; height: 13px; }
+  .route:hover { border-color: var(--muted); color: var(--fg); }
+  .route.cleared { color: var(--signal); }
+  .route.gold { color: var(--accent); }
+  .route[aria-current="step"] { color: var(--accent); background: #2b2c27; border-color: var(--accent); }
+
+  dialog {
+    width: min(450px, 100% - 32px); max-height: calc(100% - 28px); padding: 26px;
+    color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: 0 22px 90px rgba(1, 10, 16, .58);
+  }
+  dialog[open] { animation: arrive 200ms var(--ease); }
+  dialog::backdrop { background: rgba(4, 13, 19, .72); }
+  @keyframes arrive { from { opacity: .2; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  dialog h2 { padding-right: 39px; font: 700 33px/1.2 var(--font-display); letter-spacing: -.02em; }
+  .close-dialog { position: absolute; top: 12px; right: 12px; width: 44px; padding: 6px; }
+  .rule-list { list-style: none; padding: 0; margin: 15px 0 20px; }
+  .rule-list li { display: flex; gap: 10px; align-items: flex-start; padding-block: 9px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .rule-list .icon { margin-top: 3px; color: var(--signal); width: 17px; height: 17px; }
+  .rule-list strong { color: var(--fg); margin-right: 5px; font-weight: 600; }
+  .rule-list kbd { margin-inline: 1px; }
+  .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  .primary:hover { background: #ffe1ae; }
+  .result-emblem { width: 58px; height: 58px; color: var(--accent); margin-bottom: 9px; }
+  .result p { color: var(--muted); margin-top: 9px; }
+  .result .new-best { color: var(--signal); }
+  noscript p { margin-block: 16px; color: var(--danger); }
+
+  @media (max-width: 1000px) {
+    :root { --panel-pad: 15px; }
+    .board-tip { display: none; }
+    .board-head, .board-foot { padding-inline: 12px; }
+  }
+  @media (max-width: 730px) {
+    :root { --gap: 11px; }
+    .masthead { padding-block: 16px 14px; }
+    .game {
+      grid-template-columns: minmax(0, 1fr); grid-template-rows: auto;
+      grid-template-areas: "mission" "board" "helm" "routes";
+    }
+    .mission {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "meta meta" "title cargo" "brief brief" "fuel fuel";
+      gap: 5px 12px; padding-block: 11px;
+    }
+    .mission-meta { grid-area: meta; }
+    .mission h2 { grid-area: title; margin-top: 0; font-size: 30px; }
+    .brief { grid-area: brief; min-height: 0; margin-top: 0; }
+    .cargo { grid-area: cargo; border: 0; padding: 0; margin: 0; gap: 6px; }
+    .cargo-gems .icon { width: 13px; height: 13px; }
+    .cargo-gems { gap: 2px; }
+    .fuel { grid-area: fuel; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin-top: 0; }
+    .fuel-meter { margin: 0; }
+    .score-line { grid-column: 1 / -1; margin-top: 0; }
+    .plot { min-height: 0; height: min(76vw, 484px); }
+    .board-head { padding-block: 6px; }
+    .board-foot { padding-block: 6px; min-height: 35px; }
+    .helm { gap: 9px; padding-block: 13px 9px; }
+    .moves .command { min-height: 53px; gap: 2px; padding-block: 4px; }
+    .routes { align-items: flex-start; flex-direction: column; gap: 6px; }
+    .route-list { width: 100%; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+  @media (max-width: 475px) {
+    .brand { gap: 9px; }
+    .brand-mark { width: 45px; height: 45px; border-radius: 9px; }
+    .brand-mark svg { width: 34px; height: 34px; }
+    .mast-actions { gap: 5px; }
+    .utility { padding-inline: 8px; min-width: 44px; }
+    .sound-label { display: none; }
+    .board-head { gap: 5px; }
+    .board-head h2 { font-size: var(--text-small); gap: 5px; }
+    .ring-speeds { gap: 3px 6px; }
+    .ring-speeds span { gap: 2px; }
+    .ring-speeds .icon { width: 12px; height: 12px; }
+    .phase { gap: 4px; }
+    .plot { height: calc(100vw - var(--gutter) * 2 - 6px); }
+    .route-list { gap: 4px; }
+    .legend { gap: 4px 11px; }
+  }
+  @media (max-width: 360px) {
+    .brand p { font-size: 12px; }
+    .utility .how-label { display: none; }
+    .board-head h2 .icon { display: none; }
+    .cargo-gems, .moves .command kbd { display: none; }
+    .route-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (pointer: coarse) { .command kbd { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="i-diamond" viewBox="0 0 24 24"><path d="M12 2.8 16.1 7.9 21.2 12 16.1 16.1 12 21.2 7.9 16.1 2.8 12 7.9 7.9Z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M12 1.8 15 9 22.2 12 15 15 12 22.2 9 15 1.8 12 9 9Z" fill="currentColor"/><path d="M12 7.4 13.6 10.4 16.6 12 13.6 13.6 12 16.6 10.4 13.6 7.4 12 10.4 10.4Z" fill="#263e43"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24"><path d="M12 3 21 19l-9-4-9 4Z" fill="currentColor"/><path d="M12 4v11l-9 4" fill="none" stroke="#354851" stroke-width="1.1"/></symbol>
+    <symbol id="i-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-reef" viewBox="0 0 24 24"><path d="M2.8 19 8.8 6 12.1 11.1 15.9 4.7 21.2 19Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 19 3.1-7.9 4.6 7.9" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-gate" viewBox="0 0 24 24"><path d="M4 19h16M7.5 16.5V10a4.5 4.5 0 0 1 9 0v6.5M12 2v2M3 8l2.6 1M21 8l-2.6 1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 1.6v4.5m0 11.8v4.5M1.6 12h4.5m11.8 0h4.5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-cw" viewBox="0 0 24 24"><path d="M19.5 10a7.7 7.7 0 1 0-1.8 7.5m1.8-7.5V4.5m0 5.5H14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ccw" viewBox="0 0 24 24"><use href="#i-cw" transform="translate(24 0) scale(-1 1)"/></symbol>
+    <symbol id="i-still" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><use href="#i-up" transform="rotate(180 12 12)"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><use href="#i-up" transform="rotate(90 12 12)"/></symbol>
+    <symbol id="i-wait" viewBox="0 0 24 24"><path d="M4 8c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2M4 13c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2M4 18c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 2.5v19m-8.2-14 16.4 9m0-9L3.8 16.5m5.5-12L12 7l2.7-2.5M9.3 19.5l2.7-2.5 2.7 2.5M4.4 10.5l3.7-.6-.7-3.7m9.2 11.6-.7-3.7 3.7-.6m-15.2 0 3.7.6-.7 3.7m9.2-11.6-.7 3.7 3.7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.7a2.45 2.45 0 1 1 3.6 2.1c-.8.4-1.2 1-1.2 1.9M12 16.9h.01" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3.5 9v6h4l5 4V5l-5 4Zm12.3 0a4 4 0 0 1 0 6m2.4-8.2a7.3 7.3 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3.5 9v6h4l5 4V5l-5 4Zm12.7 1 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.7 4.8 4.8 10.2-11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+<header class="shell masthead" data-od-id="masthead">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/>
+        <ellipse cx="24" cy="24" rx="19.5" ry="8.5" transform="rotate(-35 24 24)" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M24 11 27.4 20.6 37 24l-9.6 3.4L24 37l-3.4-9.6L11 24l9.6-3.4Z" fill="currentColor"/>
+        <circle cx="24" cy="24" r="2.15" fill="#203037"/>
+        <circle cx="38" cy="13.8" r="2.1" fill="currentColor"/>
+      </svg>
+    </div>
+    <div><h1>环潮邮差</h1><p>走一步，潮转一格。</p></div>
+  </div>
+  <div class="mast-actions">
+    <button type="button" class="utility" id="sound" aria-label="音效" aria-pressed="false" title="切换音效"><svg class="icon" aria-hidden="true"><use href="#i-mute"/></svg><span class="sound-label">音效</span></button>
+    <button type="button" class="utility" id="help-open" aria-label="玩法" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="how-label">玩法</span></button>
+  </div>
+</header>
+<noscript><p class="shell">启用 JavaScript 后就能在浏览器里航行。</p></noscript>
+<main class="shell game">
+  <section class="panel mission" aria-labelledby="level-title" data-od-id="mission">
+    <div class="mission-meta"><span>航段 <b id="level-number">01 / 08</b></span><span class="best" id="best">纪录 <b>—</b></span></div>
+    <h2 id="level-title">试航</h2>
+    <p class="brief" id="brief">收取第一枚信标，再沿灯塔入口进港。</p>
+    <div class="cargo">
+      <div class="readout">信标 <b id="cargo-count">0 / 1</b></div>
+      <div class="cargo-gems" id="cargo-gems" aria-hidden="true"></div>
+    </div>
+    <div class="fuel">
+      <div class="readout"><span>剩余航程</span><b class="reserve" id="reserve">09 拍</b></div>
+      <div class="fuel-meter" id="fuel-meter" aria-hidden="true"></div>
+      <div class="score-line"><span><svg class="icon" aria-hidden="true"><use href="#i-diamond"/></svg> 金印 <b id="gold">4</b> 拍内</span><span>已用 <b id="moves-used">0</b> 拍</span></div>
+    </div>
+  </section>
+  <section class="panel board" aria-labelledby="chart-title" data-od-id="chart">
+    <div class="board-head">
+      <h2 id="chart-title"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>潮汐海图</h2>
+      <div class="ring-speeds" id="ring-speeds" aria-label="轨道方向"></div>
+      <div class="phase">潮相 <strong id="phase">00</strong></div>
+    </div>
+    <div class="plot">
+      <canvas id="chart" role="img" tabindex="-1" aria-label="三层环形轨道的潮汐海图">在船舵区域可以使用所有移动指令。</canvas>
+    </div>
+    <div class="board-foot">
+      <div class="legend" aria-label="海图图例">
+        <span><svg class="icon ship-key" aria-hidden="true"><use href="#i-ship"/></svg>邮船</span>
+        <span><svg class="icon" aria-hidden="true"><use href="#i-buoy"/></svg>浮标</span>
+        <span><svg class="icon signal-key" aria-hidden="true"><use href="#i-light"/></svg>信标</span>
+        <span id="reef-key" hidden><svg class="icon reef-key" aria-hidden="true"><use href="#i-reef"/></svg>暗礁</span>
+        <span><svg class="icon gate-key" aria-hidden="true"><use href="#i-gate"/></svg>灯塔入口</span>
+      </div>
+      <span class="board-tip">点邻近浮标即可跳跃</span>
+    </div>
+  </section>
+  <section class="panel helm" aria-labelledby="helm-title" data-od-id="helm">
+    <div class="helm-head"><h2 id="helm-title">船舵</h2><span>先跳跃，再随潮漂移</span></div>
+    <div class="command-bank">
+      <div class="moves">
+        <button class="command" type="button" data-step="ccw" aria-keyshortcuts="ArrowLeft A"><svg class="icon" aria-hidden="true"><use href="#i-ccw"/></svg><span>逆时针</span><kbd aria-hidden="true">←</kbd></button>
+        <button class="command" type="button" data-step="in" aria-keyshortcuts="ArrowUp W"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg><span id="in-label">向内</span><kbd aria-hidden="true">↑</kbd></button>
+        <button class="command" type="button" data-step="out" aria-keyshortcuts="ArrowDown S"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>向外</span><kbd aria-hidden="true">↓</kbd></button>
+        <button class="command" type="button" data-step="cw" aria-keyshortcuts="ArrowRight D"><svg class="icon" aria-hidden="true"><use href="#i-cw"/></svg><span>顺时针</span><kbd aria-hidden="true">→</kbd></button>
+      </div>
+      <div class="tide-controls no-lock" id="tide-controls">
+        <button class="command" type="button" data-step="wait" aria-keyshortcuts="E Space"><svg class="icon" aria-hidden="true"><use href="#i-wait"/></svg>等潮 <kbd aria-hidden="true">E</kbd></button>
+        <button class="command lock" id="lock" type="button" aria-pressed="false" aria-keyshortcuts="F" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>定潮 <b class="lock-count" id="lock-count">1</b><kbd aria-hidden="true">F</kbd></button>
+      </div>
+    </div>
+    <div class="status" id="status"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg><p id="message" role="status">点击蓝绿色信标，试着跳到中环。</p></div>
+    <div class="helm-tools">
+      <button class="text-button" id="undo" type="button" aria-keyshortcuts="Z" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>撤回</button>
+      <button class="text-button" id="restart" type="button" aria-keyshortcuts="R"><svg class="icon" aria-hidden="true"><use href="#i-cw"/></svg>重开</button>
+      <button class="text-button" id="hint" type="button" aria-keyshortcuts="H"><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg>提示</button>
+    </div>
+    <button type="button" class="primary next-route" id="next-route" hidden>查看送达结果<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+  </section>
+  <nav class="panel routes" aria-labelledby="routes-title" data-od-id="routes">
+    <div class="routes-head"><h2 id="routes-title">航线</h2><span class="routes-count" id="routes-count"><b>0 / 8</b> 已送达</span></div>
+    <div class="route-list" id="routes"></div>
+  </nav>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+  <button type="button" class="close-dialog" aria-label="关闭玩法" data-close="help"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2 id="help-title">如何送达</h2>
+  <ul class="rule-list">
+    <li><svg class="icon" aria-hidden="true"><use href="#i-light"/></svg><span><strong>收信标</strong> 跳到发光的浮标上收取信标。收齐后，沿亮起的入口进入中央灯塔。</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-ship"/></svg><span><strong>跳浮标</strong> 点相邻浮标或用方向键。<kbd>↑</kbd><kbd>↓</kbd> 换环，<kbd>←</kbd><kbd>→</kbd> 沿环跳一格。</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-wait"/></svg><span><strong>等一拍</strong> 按 <kbd>E</kbd> 留在脚下浮标上随潮转动，暗礁留在原地。<kbd>Space</kbd> 可以在海图上等潮，也可激活有焦点的按钮。</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><strong>定潮</strong> 部分航段可用 <kbd>F</kbd> 暂停下一次移动后的潮转。悬停在指令上可以预看落点。</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span><strong>再试一次</strong> 任意一拍都可用 <kbd>Z</kbd> 撤回。卡住时按 <kbd>H</kbd> 获得一步提示。</span></li>
+  </ul>
+  <button type="button" class="primary" data-close="help">回到海图</button>
+</dialog>
+<dialog class="result" id="result" aria-labelledby="result-title">
+  <button type="button" class="close-dialog" aria-label="关闭送达结果" data-close="result"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <svg class="result-emblem" viewBox="0 0 24 24" aria-hidden="true"><use id="result-icon" href="#i-diamond"/></svg>
+  <h2 id="result-title">灯塔点亮了</h2>
+  <p id="result-detail"></p>
+  <p class="new-best" id="result-record" hidden>创造了新的航程纪录。</p>
+  <div class="dialog-actions">
+    <button type="button" id="result-next" class="primary">下一航段<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button type="button" id="result-replay" class="secondary">再航一次</button>
+  </div>
+</dialog>
+<script>
+(() => {
+  'use strict';
+
+  const SECTORS = 12;
+  const RING_NAMES = ['内环', '中环', '外环'];
+  const STEPS = ['in', 'wait', 'cw', 'ccw', 'out'];
+  const STEP_NAMES = { in: '向内', out: '向外', ccw: '逆时针', cw: '顺时针', wait: '等潮' };
+  const wrap = value => ((value % SECTORS) + SECTORS) % SECTORS;
+  const padNumber = value => String(value).padStart(2, '0');
+
+  // Rows run from the inner ring to the outer ring. * marks a signal and . marks a break.
+  const routes = [
+    {
+      name: '试航', brief: '收取第一枚信标，再沿灯塔入口进港。',
+      rings: ['o.oo..oo.oo.', 'oo.ooo.*.o.o', 'ooo.oo.ooo.o'], speed: [1, -1, 1],
+      start: 7, gate: 6, reefs: [], locks: 0, limit: 9, gold: 4,
+      launch: '点击蓝绿色信标，或按 ↑ 跳到中环。',
+    },
+    {
+      name: '两封光信', brief: '两封光信分落在外环与中环。留意轨道的转向。',
+      rings: ['oooooo...ooo', 'o..ooo.o.*oo', 'o...o*oooooo'], speed: [1, -1, 1],
+      start: 8, gate: 7, reefs: [], locks: 0, limit: 13, gold: 7,
+      launch: '沿环跳跃会改变脚下的浮标，潮转会带着整条环一起走。',
+    },
+    {
+      name: '暗礁初现', brief: '暗礁钉在原地。跳过去和漂过去，都有可能触礁。',
+      rings: ['o..oo.ooo*oo', 'oooo.o.*.ooo', 'ooooo.ooooo.'], speed: [1, -1, 1],
+      start: 9, gate: 3, reefs: [[0, 7], [1, 9], [2, 7]], locks: 0, limit: 16, gold: 9,
+      launch: '红色指令会触礁。可以等潮，让下一枚浮标转过来。',
+    },
+    {
+      name: '借一拍静水', brief: '这片水域只能定潮一次。找准进港前的那一拍。',
+      rings: ['ooo.oo*.oooo', '*ooo.o.oo..o', 'ooooo..oo.o.'], speed: [1, -1, 1],
+      start: 7, gate: 6, reefs: [[0, 1], [0, 5], [1, 2], [1, 3], [2, 3], [2, 8]], locks: 1, limit: 14, gold: 7,
+      launch: '按 F 准备定潮。下一次跳跃后，三环都会停在原位。',
+    },
+    {
+      name: '无风湾', brief: '中环停在静水里，内外环依然向相反方向转动。',
+      rings: ['ooooo.oo..o*', 'oooo.oooo*o.', 'o*o.oooo.o..'], speed: [1, 0, -1],
+      start: 7, gate: 7, reefs: [[0, 6], [2, 5]], locks: 1, limit: 17, gold: 10,
+      launch: '在中环等潮，船会留在原位，内外两环仍会转动。',
+    },
+    {
+      name: '逆流窄门', brief: '同一条水道要穿过两次。借左右跳跃抵消潮转。',
+      rings: ['.o.oo..oo*oo', '*ooo.ooo*o.o', 'ooo.ooooooo.'], speed: [-1, 1, -1],
+      start: 9, gate: 6, reefs: [[0, 1], [0, 7], [1, 0], [1, 7], [1, 8], [2, 2], [2, 4]], locks: 1, limit: 20, gold: 12,
+      launch: '逆着潮跳一格，就能换脚下的浮标，同时守住原来的方位。',
+    },
+    {
+      name: '回寄群岛', brief: '内环有两封信，外环还有一封。回邮路上有两次定潮机会。',
+      rings: ['o.ooooo.**o.', 'o.oo.oooooo.', 'oo.*oo.ooooo'], speed: [1, -1, -1],
+      start: 7, gate: 4, reefs: [[0, 8], [0, 10], [1, 0], [1, 1], [2, 4], [2, 11]], locks: 2, limit: 22, gold: 14,
+      launch: '收齐内环的两枚信标后，还得再向外走一趟。',
+    },
+    {
+      name: '天亮以前', brief: '带回四枚信标。最后一封光信正在内环等你。',
+      rings: ['.oooooo.o*oo', '.oooooo**o.o', '*oo.ooo.o.oo'], speed: [-1, 1, -1],
+      start: 8, gate: 6, reefs: [[0, 0], [0, 8], [1, 1], [1, 6], [2, 2], [2, 7]], locks: 2, limit: 26, gold: 18,
+      launch: '两次定潮都很珍贵。确认落点，再穿过去。',
+    },
+  ].map(route => {
+    const signals = [];
+    const marks = route.rings.map((row, ring) => [...row].map((tile, buoy) => {
+      if (tile !== '*') return 0;
+      const bit = 1 << signals.length;
+      signals.push({ ring, buoy, bit });
+      return bit;
+    }));
+    const reefsAt = route.rings.map(() => new Set());
+    route.reefs.forEach(([ring, sector]) => reefsAt[ring].add(sector));
+    return { ...route, signals, marks, reefsAt, full: (1 << signals.length) - 1 };
+  });
+
+  function launch(route) {
+    return { ring: 2, buoy: route.start, phase: 0, cargo: 0, locks: route.locks, used: 0, outcome: '' };
+  }
+
+  function sectorOf(route, state) {
+    return wrap(state.buoy + route.speed[state.ring] * state.phase);
+  }
+
+  // Check the immediate jump, then the tide. Reefs and the lighthouse use fixed sectors.
+  function predict(route, state, step, freeze = false) {
+    if (state.outcome) return { block: 'finished' };
+    if (freeze && (!state.locks || step === 'wait')) return { block: 'hold' };
+    const sector = sectorOf(route, state);
+    const used = state.used + 1;
+    if (step === 'in' && state.ring === 0) {
+      if (state.cargo !== route.full) return { block: 'cargo' };
+      if (sector !== route.gate) return { block: 'gate' };
+      const port = { ring: -1, sector };
+      return { aim: port, land: port, next: { ...state, used, outcome: 'win' } };
+    }
+
+    const ring = state.ring + (step === 'out' ? 1 : step === 'in' ? -1 : 0);
+    if (ring > 2) return { block: 'outer' };
+    const to = wrap(sector + (step === 'cw' ? 1 : step === 'ccw' ? -1 : 0));
+    const buoy = wrap(to - route.speed[ring] * state.phase);
+    if (route.rings[ring][buoy] === '.') return { block: 'gap' };
+
+    const aim = { ring, sector: to };
+    const hitOnJump = route.reefsAt[ring].has(to);
+    const phase = state.phase + (freeze || hitOnJump ? 0 : 1);
+    const land = { ring, sector: wrap(buoy + route.speed[ring] * phase) };
+    const hit = hitOnJump || route.reefsAt[ring].has(land.sector);
+    const cargo = hit ? state.cargo : state.cargo | route.marks[ring][buoy];
+    const outcome = hit ? 'reef' : used >= route.limit ? 'fuel' : '';
+    return {
+      aim, land, picked: cargo !== state.cargo, hitOnJump,
+      next: { ring, buoy, phase, cargo, locks: state.locks - Number(freeze), used, outcome },
+    };
+  }
+
+  // A phase repeats after twelve tides. Reaching the same position with fewer beats dominates.
+  function findHint(route, start) {
+    const key = state => [state.ring, state.buoy, wrap(state.phase), state.cargo, state.locks].join('/');
+    const seen = new Set([key(start)]);
+    const search = [{ state: start, first: null }];
+    for (let index = 0; index < search.length; index++) {
+      const { state, first } = search[index];
+      for (const step of STEPS) {
+        for (const freeze of state.locks && step !== 'wait' ? [false, true] : [false]) {
+          const { next } = predict(route, state, step, freeze);
+          if (!next) continue;
+          const move = first ?? { step, freeze };
+          if (next.outcome === 'win') return move;
+          if (next.outcome) continue;
+          const signature = key(next);
+          if (seen.has(signature)) continue;
+          seen.add(signature);
+          search.push({ state: next, first: move });
+        }
+      }
+    }
+    return null;
+  }
+  const RADII = [79, 148, 215];
+  const TAU = Math.PI * 2;
+  const SLICE = TAU / SECTORS;
+  const angleOf = sector => (sector - 3) * SLICE;
+  const pointAt = (radius, sector) => [Math.cos(angleOf(sector)) * radius, Math.sin(angleOf(sector)) * radius];
+  const radiusOf = ring => ring < 0 ? 0 : RADII[ring];
+  const place = ({ ring, sector }) => pointAt(radiusOf(ring), sector);
+  const shortestArc = (from, to) => wrap(to - from + SECTORS / 2) - SECTORS / 2;
+  const mix = (from, to, fraction) => from + (to - from) * fraction;
+  const ease = fraction => 1 - Math.pow(1 - fraction, 3);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const compactScreen = matchMedia('(max-width: 730px)');
+
+  function chartRenderer(canvas) {
+    const ink = canvas.getContext('2d');
+    const styles = getComputedStyle(document.documentElement);
+    const color = token => styles.getPropertyValue(`--${token}`).trim();
+    const palette = {
+      water: color('chart-light'), deep: color('chart-deep'),
+      gold: color('accent'), signal: color('signal'), danger: color('danger'),
+    };
+    const rails = ['#7b9f96', '#729fa6', '#6cb2bd'];
+    let width = 1, height = 1, ratio = 1, density = 1, frame = 0;
+    let scene;
+    let seed = 10817;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const specks = Array.from({ length: 280 }, () => [random() - .5, random() - .5, random(), random()]);
+
+    function circle(x, y, radius, fill, stroke, weight = 1) {
+      ink.beginPath();
+      ink.arc(x, y, radius, 0, TAU);
+      if (fill) { ink.fillStyle = fill; ink.fill(); }
+      if (stroke) { ink.strokeStyle = stroke; ink.lineWidth = weight; ink.stroke(); }
+    }
+
+    function shape(points, fill, stroke, weight = 1) {
+      ink.beginPath();
+      ink.moveTo(...points[0]);
+      points.slice(1).forEach(point => ink.lineTo(...point));
+      if (fill) { ink.closePath(); ink.fillStyle = fill; ink.fill(); }
+      if (stroke) { ink.strokeStyle = stroke; ink.lineWidth = weight; ink.stroke(); }
+    }
+
+    function arc(radius, from, to, stroke, weight = 1) {
+      ink.beginPath();
+      ink.arc(0, 0, radius, angleOf(from), angleOf(to), to < from);
+      ink.strokeStyle = stroke;
+      ink.lineWidth = weight;
+      ink.stroke();
+    }
+
+    function diamond(x, y, size, fill) {
+      const inset = size * .28;
+      shape([[x, y - size], [x + inset, y - inset], [x + size, y], [x + inset, y + inset],
+        [x, y + size], [x - inset, y + inset], [x - size, y], [x - inset, y - inset]], fill);
+    }
+
+    function glow(x, y, radius, tone) {
+      const light = ink.createRadialGradient(x, y, 0, x, y, radius);
+      light.addColorStop(0, tone);
+      light.addColorStop(1, 'transparent');
+      circle(x, y, radius, light);
+    }
+
+    function drawWater() {
+      const tide = ink.createRadialGradient(0, -22, 28, 0, 15, Math.max(width, height) / ratio * .62);
+      tide.addColorStop(0, palette.water);
+      tide.addColorStop(.56, '#102c37');
+      tide.addColorStop(1, palette.deep);
+      ink.fillStyle = tide;
+      ink.fillRect(-width / ratio / 2, -height / ratio / 2, width / ratio, height / ratio);
+      for (const [x, y, bright, size] of specks) {
+        const px = x * width / ratio;
+        const py = y * height / ratio;
+        ink.globalAlpha = bright * .48 + .09;
+        if (size > .984) diamond(px, py, 1.8 + bright, '#a5d4c9');
+        else circle(px, py, size * .75 + .22, '#82b6b5');
+      }
+      ink.globalAlpha = 1;
+      for (const [center, bend] of [[1.5, 1], [7.4, -1]]) {
+        for (let trace = 0; trace < 8; trace++) {
+          arc(276 + trace * 9, center + trace * bend * .15, center + 2.3 - trace * .08, 'rgba(143,205,210,.075)');
+        }
+      }
+    }
+
+    function drawDial() {
+      circle(0, 0, 241, null, 'rgba(155,203,201,.29)');
+      circle(0, 0, 246, null, 'rgba(155,203,201,.11)');
+      for (let tick = 0; tick < 72; tick++) {
+        const major = tick % 6 === 0;
+        const sector = tick / 6;
+        shape([pointAt(243, sector), pointAt(major ? 252 : 247, sector)], null,
+          major ? 'rgba(178,220,218,.59)' : 'rgba(160,201,200,.23)');
+      }
+      ink.setLineDash([2, 5]);
+      for (let sector = 0; sector < SECTORS; sector++) {
+        shape([pointAt(51, sector), pointAt(239, sector)], null, 'rgba(161,202,202,.19)');
+      }
+      ink.setLineDash([]);
+      ink.font = `600 ${Math.max(10, 9 / ratio)}px ui-monospace, monospace`;
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      ink.fillStyle = '#9bbcbc';
+      const labelRadius = ratio < .75 ? 256 : 261;
+      for (const sector of [0, 3, 6, 9]) ink.fillText(sector ? padNumber(sector) : '12', ...pointAt(labelRadius, sector));
+    }
+
+    function drawGate(route, isOpen) {
+      ink.save();
+      ink.rotate(angleOf(route.gate));
+      const tone = isOpen ? palette.gold : '#a89171';
+      const beam = ink.createLinearGradient(20, 0, 113, 0);
+      beam.addColorStop(0, isOpen ? 'rgba(255,212,138,.40)' : 'rgba(223,188,132,.12)');
+      beam.addColorStop(1, 'rgba(255,208,125,0)');
+      shape([[23, -5], [114, -29], [114, 29], [23, 5]], beam);
+      ink.setLineDash(isOpen ? [] : [3, 4]);
+      shape([[35, 0], [86, 0]], null, tone, 1.5);
+      ink.setLineDash([]);
+      shape([[61, -14], [52, -8], [52, 8], [61, 14]], null, tone, 2);
+      shape([[66, -10], [61, -6], [61, 6], [66, 10]], null, tone, 1);
+      if (isOpen) glow(70, 0, 23, 'rgba(255,217,147,.29)');
+      ink.restore();
+    }
+
+    function drawRails(route, phase, armed) {
+      for (let ring = 0; ring < RADII.length; ring++) {
+        const radius = RADII[ring];
+        const drift = route.speed[ring] * phase;
+        circle(0, 0, radius, null, 'rgba(123,173,179,.10)', 24);
+        circle(0, 0, radius - 12, null, 'rgba(156,196,195,.22)');
+        circle(0, 0, radius + 12, null, 'rgba(156,196,195,.22)');
+        ink.setLineDash([2, 4]);
+        circle(0, 0, radius, null, 'rgba(173,204,200,.40)');
+        ink.setLineDash([]);
+        for (let buoy = 0; buoy < SECTORS; buoy++) {
+          if (route.rings[ring][buoy] === '.') continue;
+          const sector = buoy + drift;
+          ink.save();
+          ink.globalAlpha = armed ? .61 : .38;
+          arc(radius, sector - .29, sector + .29, armed ? palette.signal : rails[ring], 14);
+          if (route.rings[ring][wrap(buoy + 1)] !== '.') arc(radius, sector + .28, sector + .73, rails[ring], 3);
+          ink.restore();
+        }
+        // Fixed chevrons indicate which way this rail will drift on the next beat.
+        for (const sector of [1.54, 5.54, 9.54]) {
+          const track = radius + 17;
+          const speed = route.speed[ring];
+          if (speed) {
+            shape([pointAt(track - 2.8, sector - .11 * speed), pointAt(track, sector + .045 * speed),
+              pointAt(track + 2.8, sector - .11 * speed)], null, rails[ring], 1.5);
+          } else {
+            shape([pointAt(track, sector - .08), pointAt(track, sector + .08)], null, rails[ring], 1.6);
+          }
+        }
+      }
+    }
+
+    function drawBuoys(route, phase, cargo) {
+      for (let ring = 0; ring < RADII.length; ring++) {
+        for (let buoy = 0; buoy < SECTORS; buoy++) {
+          if (route.rings[ring][buoy] === '.') continue;
+          const sector = buoy + route.speed[ring] * phase;
+          const [x, y] = pointAt(RADII[ring], sector);
+          const bit = route.marks[ring][buoy];
+          if (bit && !(cargo & bit)) {
+            glow(x, y, 32, 'rgba(115,243,218,.38)');
+            circle(x, y, 11, '#143e43', '#85d8cd', 1.3);
+            diamond(x, y, 12, palette.signal);
+            circle(x, y, 2.4, '#e8fff1');
+          } else {
+            circle(x, y, 7.4, '#19343e', rails[ring], 1.05);
+            circle(x, y, 2, bit ? palette.signal : rails[ring]);
+          }
+        }
+      }
+    }
+
+    function drawReefs(route) {
+      for (const [ring, sector] of route.reefs) {
+        const radius = RADII[ring];
+        const [x, y] = pointAt(radius, sector);
+        glow(x, y, 32, 'rgba(249,112,90,.25)');
+        arc(radius - 15, sector - .17, sector + .17, 'rgba(255,153,138,.52)', 1.7);
+        arc(radius + 15, sector - .17, sector + .17, 'rgba(255,153,138,.52)', 1.7);
+        ink.save();
+        ink.translate(x, y);
+        shape([[-12, 9], [-6, -6], [-2, -2], [4, -11], [12, 9]], '#412e37', palette.danger, 1.5);
+        shape([[-2, 9], [4, -11], [6, 3], [12, 9]], '#a65355');
+        shape([[-6, -6], [-5, 4], [-12, 9]], '#7e474b');
+        ink.restore();
+      }
+    }
+
+    function drawLighthouse(awake, delivered) {
+      glow(0, 0, awake ? 77 : 57, awake ? 'rgba(255,212,141,.31)' : 'rgba(239,194,136,.12)');
+      circle(0, 0, 43, '#162e36', 'rgba(228,193,142,.42)');
+      circle(0, 0, 37, '#1c363b', 'rgba(228,193,142,.24)');
+      for (let pin = 0; pin < SECTORS; pin++) {
+        circle(...pointAt(40, pin), 1.25, '#9e9378');
+      }
+      ink.fillStyle = 'rgba(4,17,21,.57)';
+      ink.beginPath();
+      ink.ellipse(2, 18, 24, 8.9, 0, 0, TAU);
+      ink.fill();
+      shape([[-13, 17], [-8, -10], [8, -10], [14, 17], [6, 22], [-6, 22]], '#d2b78d', '#edce9e');
+      shape([[3, -10], [8, -10], [14, 17], [6, 22], [4, 14]], '#8d7863');
+      shape([[-11, 8], [11, 8], [12, 13], [-12, 13]], '#716e64');
+      shape([[-10, -13], [10, -13], [10, -3], [-10, -3]], awake ? '#fbdc9b' : '#8f876e', '#ecd1a6');
+      shape([[-12, -13], [0, -23], [12, -13]], '#c3a580', '#edce9e');
+      shape([[-10, -3], [10, -3]], null, '#f2d7a9', 2);
+      shape([[0, -13], [0, -3]], null, '#51534a');
+      if (awake) glow(0, -8, 24, 'rgba(255,230,163,.48)');
+      if (delivered) diamond(0, -32, 10, '#ffedb8');
+    }
+
+    function drawPlan(origin, preview, over) {
+      const tone = preview.next.outcome === 'reef' ? palette.danger : over ? palette.gold : palette.signal;
+      ink.save();
+      ink.setLineDash([4, 5]);
+      ink.globalAlpha = over ? .95 : .78;
+      const from = place(origin);
+      const aim = place(preview.aim);
+      const landing = place(preview.land);
+      shape([from, aim], null, tone, 1.55);
+      if (preview.aim.ring >= 0 && preview.aim.sector !== preview.land.sector) {
+        arc(radiusOf(preview.aim.ring), preview.aim.sector,
+          preview.aim.sector + shortestArc(preview.aim.sector, preview.land.sector), tone, 1.55);
+      }
+      circle(...landing, 16, null, tone, 1.55);
+      ink.restore();
+    }
+
+    function drawTargets(targets) {
+      for (const [, target] of targets) {
+        const [x, y] = place(target.aim);
+        const tone = target.next.outcome === 'reef' ? palette.danger : palette.signal;
+        ink.save();
+        ink.globalAlpha = .75;
+        circle(x, y, target.aim.ring < 0 ? 27 : 14.2, null, tone, 1.45);
+        ink.restore();
+      }
+    }
+
+    function drawBoat(radius, sector, heading, fade, wreck) {
+      const [x, y] = pointAt(radius, sector);
+      ink.save();
+      ink.translate(x, y);
+      ink.globalAlpha = fade;
+      const tone = wreck ? palette.danger : palette.gold;
+      glow(0, 0, 39, wreck ? 'rgba(255,149,124,.29)' : 'rgba(255,212,138,.34)');
+      circle(0, 0, 17.5, '#112d35', tone, 1.4);
+      ink.rotate(heading);
+      if (wreck) {
+        shape([[-7, -6], [7, 6]], null, tone, 2.6);
+        shape([[-7, 6], [7, -6]], null, tone, 2.6);
+      } else {
+        shape([[12, 0], [-8, 8], [-4.6, 0], [-8, -8]], '#fff0ce');
+        shape([[12, 0], [-8, 8], [-4.6, 0]], '#e4a763');
+        shape([[-22, -4], [-31, -4]], null, 'rgba(244,207,153,.54)', 1.5);
+        shape([[-22, 4], [-28, 4]], null, 'rgba(244,207,153,.36)', 1.5);
+      }
+      ink.restore();
+    }
+
+    function drawBurst(move, fraction) {
+      if (!move.picked && !move.next.outcome) return;
+      if (move.next.outcome === 'fuel') return;
+      const [x, y] = place(move.land);
+      const tone = move.next.outcome === 'reef' ? palette.danger : move.next.outcome === 'win' ? palette.gold : palette.signal;
+      ink.save();
+      ink.globalAlpha = .78 * (1 - fraction);
+      circle(x, y, 16 + 52 * fraction, null, tone, 1.5);
+      for (let spark = 0; spark < 15; spark++) {
+        const ray = (spark + .7) * TAU / 15;
+        const length = 13 + fraction * (42 + 13 * (spark % 4));
+        diamond(x + Math.cos(ray) * length, y + Math.sin(ray) * length, 1.2 + (spark % 3) * .6, tone);
+      }
+      ink.restore();
+    }
+
+    function motionFrame(route, state, motion, now) {
+      const elapsed = motion && !reducedMotion.matches ? Math.max(0, now - motion.started) : Infinity;
+      if (motion && elapsed < motion.duration) {
+        const { before, move, jump } = motion;
+        const origin = sectorOf(route, before);
+        const hop = jump ? ease(Math.min(1, elapsed / jump)) : 1;
+        const roll = motion.duration > jump ? ease(Math.max(0, (elapsed - jump) / (motion.duration - jump))) : 0;
+        const phase = mix(before.phase, state.phase, roll);
+        const sector = origin + shortestArc(origin, move.aim.sector) * hop + (state.phase - before.phase) * route.speed[state.ring] * roll;
+        const radius = mix(radiusOf(before.ring), radiusOf(move.aim.ring), hop);
+        const delta = shortestArc(origin, move.aim.sector);
+        const bearing = angleOf(sector) + (before.ring > move.aim.ring ? Math.PI : before.ring < move.aim.ring ? 0 : (delta || route.speed[state.ring] || 1) * Math.PI / 2);
+        return { radius, sector, phase, bearing, fade: state.outcome === 'win' ? 1 - hop : 1, moving: true, wreck: false, cargo: before.cargo };
+      }
+      const sector = sectorOf(route, state);
+      return {
+        radius: radiusOf(state.ring), sector, phase: state.phase,
+        bearing: angleOf(sector) + (route.speed[state.ring] < 0 ? -1 : 1) * Math.PI / 2,
+        fade: state.outcome === 'win' ? 0 : 1, moving: false, wreck: state.outcome === 'reef',
+        cargo: state.cargo, burst: motion && (elapsed - motion.duration) / 420,
+      };
+    }
+
+    function draw(now) {
+      if (!scene || !ink) return;
+      const { route, state, motion, targets, preview, emphasis, armed } = scene;
+      const visual = motionFrame(route, state, motion, now);
+      ink.setTransform(density, 0, 0, density, 0, 0);
+      ink.clearRect(0, 0, width, height);
+      ink.save();
+      ink.translate(width / 2, height / 2);
+      ink.scale(ratio, ratio);
+      ink.lineCap = 'round';
+      ink.lineJoin = 'round';
+      drawWater();
+      drawDial();
+      const awake = visual.cargo === route.full;
+      drawGate(route, awake);
+      drawRails(route, visual.phase, armed);
+      drawBuoys(route, visual.phase, visual.cargo);
+      drawReefs(route);
+      drawLighthouse(awake, state.outcome === 'win' && !visual.moving);
+      if (!visual.moving && !state.outcome) {
+        drawTargets(targets);
+        if (preview?.next) drawPlan({ ring: state.ring, sector: visual.sector }, preview, emphasis);
+      }
+      if (visual.fade > .015) drawBoat(visual.radius, visual.sector, visual.bearing, visual.fade, visual.wreck);
+      const hasBurst = motion && (motion.move.picked || state.outcome === 'reef' || state.outcome === 'win');
+      const bursting = hasBurst && visual.burst >= 0 && visual.burst < 1;
+      if (bursting) drawBurst(motion.move, visual.burst);
+      ink.restore();
+      if ((visual.moving || bursting) && !frame) frame = requestAnimationFrame(time => { frame = 0; draw(time); });
+    }
+
+    function resize() {
+      const box = canvas.getBoundingClientRect();
+      width = box.width;
+      height = box.height;
+      if (!width || !height) return;
+      ratio = Math.min(width / 536, height / 537);
+      density = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * density);
+      canvas.height = Math.round(height * density);
+      draw(performance.now());
+    }
+
+    function hit(event) {
+      if (!scene || scene.state.outcome) return '';
+      if (motionFrame(scene.route, scene.state, scene.motion, performance.now()).moving) return '';
+      const box = canvas.getBoundingClientRect();
+      const x = (event.clientX - box.left - width / 2) / ratio;
+      const y = (event.clientY - box.top - height / 2) / ratio;
+      let closest = '';
+      let reach = Math.max(19, 13 / ratio);
+      for (const [step, target] of scene.targets) {
+        const [tx, ty] = place(target.aim);
+        const distance = Math.hypot(x - tx, y - ty);
+        if (distance >= reach) continue;
+        reach = distance;
+        closest = step;
+      }
+      return closest;
+    }
+
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    return {
+      hit,
+      paint(view) { scene = view; draw(performance.now()); },
+    };
+  }
+  const $ = id => document.getElementById(id);
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const canvas = $('chart');
+  const chart = chartRenderer(canvas);
+  const stepButtons = [...document.querySelectorAll('[data-step]')];
+  const storageKey = 'tidal-post.progress.v1';
+
+  function readProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey)) ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  function bestTime(data, index) {
+    const time = data.best?.[index];
+    return Number.isInteger(time) && time > 0 && time <= routes[index].limit ? time : null;
+  }
+
+  const stored = readProgress();
+  const progress = {
+    active: Number.isInteger(stored.active) && routes[stored.active] ? stored.active : 0,
+    best: routes.map((_, index) => bestTime(stored, index)),
+    sound: stored.sound === true,
+  };
+
+  let storageAvailable = true;
+  function saveProgress() {
+    try {
+      const other = readProgress();
+      progress.best = progress.best.map((time, index) => {
+        const previous = bestTime(other, index);
+        if (previous === null) return time;
+        return time === null ? previous : Math.min(time, previous);
+      });
+      localStorage.setItem(storageKey, JSON.stringify(progress));
+      storageAvailable = true;
+    } catch {
+      storageAvailable = false;
+    }
+  }
+
+  let audio;
+  function play(cue) {
+    if (!progress.sound) return;
+    const Audio = window.AudioContext ?? window.webkitAudioContext;
+    if (!Audio) return;
+    try {
+      audio ??= new Audio();
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      const now = audio.currentTime;
+      const envelope = {
+        step: [214, 146, .094, .05], wait: [124, 65, .16, .075], lock: [590, 420, .16, .065],
+        light: [860, 815, .25, .075], reef: [116, 37, .24, .11], win: [620, 610, .66, .09],
+      }[cue];
+      const [start, end, length, volume] = envelope;
+      const partials = cue === 'win' ? [[1, 1], [2.03, .24], [3.5, .1]] : [[1, 1]];
+      for (const [multiple, strength] of partials) {
+        const voice = audio.createOscillator();
+        const gain = audio.createGain();
+        voice.type = cue === 'reef' ? 'triangle' : 'sine';
+        voice.frequency.setValueAtTime(start * multiple, now);
+        voice.frequency.exponentialRampToValueAtTime(end * multiple, now + length);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume * strength, now + .016);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + length);
+        voice.connect(gain).connect(audio.destination);
+        voice.onended = () => { voice.disconnect(); gain.disconnect(); };
+        voice.start(now);
+        voice.stop(now + length);
+      }
+    } catch {
+      // Audio may be unavailable in embedded browsers. The chart carries the same feedback.
+    }
+  }
+
+  const blocked = {
+    outer: '这里已经是外环。', gap: '那一格没有浮标。等一拍，或者换个方向。',
+    cargo: '先收齐蓝绿色的信标，灯塔入口才会亮起。', gate: '邮船需要在内环对齐金色入口，再向内进港。',
+    hold: '定潮已就绪。选一个方向跳跃，或再按一次定潮取消。', finished: '这一航段已结束。',
+  };
+
+  let active = progress.active;
+  let route = routes[active];
+  let state = launch(route);
+  let history = [];
+  let armed = false;
+  let motion = null;
+  let hintMove = null;
+  let buttonHover = '';
+  let chartHover = '';
+  let keyFocus = '';
+  let timer = 0;
+  let targets = {};
+  let guide = '';
+  let lighthouseRecord = false;
+  let voyageComplete = false;
+
+  const routeButtons = routes.map((item, index) => {
+    const button = document.createElement('button');
+    button.className = 'route';
+    button.type = 'button';
+    button.addEventListener('click', () => { if (index !== active) openRoute(index, true); });
+    $('routes').append(button);
+    return button;
+  });
+
+  function message(text, tone = '') {
+    $('message').textContent = text;
+    $('status').dataset.tone = tone;
+  }
+
+  function boardingGuide() {
+    if (active !== 0 || state.outcome || (state.used && state.cargo !== route.full)) return '';
+    return findHint(route, state)?.step ?? '';
+  }
+
+  function targetName(step, plan) {
+    return plan?.next?.outcome === 'win' ? '进港' : STEP_NAMES[step];
+  }
+
+  function paintChart() {
+    const pointed = chartHover || buttonHover || keyFocus;
+    const preview = hintMove ? (hintMove.freeze === armed ? hintMove.step : '') : (pointed || guide);
+    const chartTargets = Object.entries(targets).filter(([step, target]) => step !== 'wait' && target.next);
+    chart.paint({
+      route, state, motion, armed, targets: chartTargets,
+      preview: targets[preview], emphasis: Boolean(pointed || hintMove),
+    });
+  }
+
+  function renderNavigation() {
+    const count = progress.best.filter(time => time !== null).length;
+    $('routes-count').innerHTML = `<b>${count} / ${routes.length}</b> 已送达`;
+    routeButtons.forEach((button, index) => {
+      const best = progress.best[index];
+      const gold = best !== null && best <= routes[index].gold;
+      button.classList.toggle('cleared', best !== null);
+      button.classList.toggle('gold', gold);
+      if (index === active) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+      const label = `${padNumber(index + 1)} ${routes[index].name}${gold ? '，金印' : best !== null ? '，已送达' : ''}`;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = `${padNumber(index + 1)}${gold ? icon('diamond') : best !== null ? icon('check') : ''}`;
+    });
+  }
+
+  function renderSound() {
+    $('sound').setAttribute('aria-pressed', progress.sound);
+    $('sound').querySelector('use').setAttribute('href', progress.sound ? '#i-sound' : '#i-mute');
+    $('sound').title = progress.sound ? '关闭音效' : '开启音效';
+  }
+
+  function renderRoute() {
+    $('level-number').textContent = `${padNumber(active + 1)} / ${padNumber(routes.length)}`;
+    $('level-title').textContent = route.name;
+    $('brief').textContent = route.brief;
+    $('gold').textContent = route.gold;
+    $('reef-key').hidden = !route.reefs.length;
+    $('lock').hidden = !route.locks;
+    $('tide-controls').classList.toggle('no-lock', !route.locks);
+    $('ring-speeds').innerHTML = [2, 1, 0].map(ring => {
+      const speed = route.speed[ring];
+      const [direction, glyph] = speed > 0 ? ['顺时针', 'cw'] : speed < 0 ? ['逆时针', 'ccw'] : ['静止', 'still'];
+      return `<span title="${RING_NAMES[ring]}${direction}">${RING_NAMES[ring][0]}${icon(glyph)}<span class="sr-only">${direction}</span></span>`;
+    }).join('');
+    renderNavigation();
+  }
+
+  function renderState() {
+    targets = Object.fromEntries(STEPS.map(step => [step, predict(route, state, step, armed)]));
+    guide = boardingGuide();
+    const remaining = route.limit - state.used;
+    const collected = route.signals.filter(signal => state.cargo & signal.bit).length;
+    const best = progress.best[active];
+    $('cargo-count').textContent = `${collected} / ${route.signals.length}`;
+    $('cargo-gems').innerHTML = route.signals.map((_, index) => {
+      const lit = index < collected;
+      return `<svg class="icon${lit ? ' loaded' : ''}"><use href="#i-${lit ? 'light' : 'diamond'}"/></svg>`;
+    }).join('');
+    $('reserve').textContent = `${padNumber(remaining)} 拍`;
+    $('reserve').classList.toggle('low', remaining <= 3);
+    $('fuel-meter').classList.toggle('low', remaining <= 3);
+    $('fuel-meter').innerHTML = Array.from({ length: route.limit }, (_, index) => `<i${index < remaining ? ' class="live"' : ''}></i>`).join('');
+    $('moves-used').textContent = state.used;
+    $('best').innerHTML = `纪录 <b>${best === null ? '—' : `${best} 拍`}</b>`;
+    $('phase').textContent = padNumber(wrap(state.phase));
+    $('undo').disabled = history.length === 0;
+    $('hint').disabled = Boolean(state.outcome);
+    $('in-label').textContent = targetName('in', targets.in);
+    $('lock-count').textContent = state.locks;
+    $('lock').setAttribute('aria-pressed', armed);
+    $('lock').setAttribute('aria-disabled', !state.locks || Boolean(state.outcome));
+    $('lock').classList.toggle('recommended', Boolean(hintMove && hintMove.freeze !== armed));
+    $('next-route').hidden = state.outcome !== 'win';
+
+    const guided = hintMove ? (hintMove.freeze === armed ? hintMove.step : '') : guide;
+    stepButtons.forEach(button => {
+      const step = button.dataset.step;
+      const plan = targets[step];
+      button.setAttribute('aria-disabled', Boolean(plan.block));
+      const risk = plan.next?.outcome === 'reef';
+      button.classList.toggle('risky', risk);
+      button.classList.toggle('recommended', step === guided);
+      button.title = plan.block ? blocked[plan.block] : risk ? '这一拍会触礁' : targetName(step, plan);
+      if (risk) button.setAttribute('aria-label', `${targetName(step, plan)}，会触礁`);
+      else button.removeAttribute('aria-label');
+    });
+
+    const clock = sector => `${sector || 12} 点钟`;
+    const signals = route.signals.filter(signal => !(signal.bit & state.cargo)).map(signal =>
+      `${RING_NAMES[signal.ring]} ${clock(wrap(signal.buoy + route.speed[signal.ring] * state.phase))}`);
+    const ship = state.outcome === 'win' ? '邮船已进港' : `邮船位于${RING_NAMES[state.ring]} ${clock(sectorOf(route, state))}`;
+    canvas.setAttribute('aria-label', `潮汐海图。${ship}。灯塔入口在 ${clock(route.gate)}。${signals.length ? `待收信标在${signals.join('、')}。` : '信标已收齐。'}`);
+    canvas.classList.toggle('is-target', Boolean(chartHover));
+    paintChart();
+  }
+
+  function openRoute(index, announce = false) {
+    clearTimeout(timer);
+    timer = 0;
+    if ($('result').open) $('result').close();
+    active = index;
+    route = routes[active];
+    state = launch(route);
+    history = [];
+    armed = false;
+    motion = null;
+    hintMove = null;
+    buttonHover = chartHover = keyFocus = '';
+    lighthouseRecord = false;
+    voyageComplete = false;
+    progress.active = index;
+    saveProgress();
+    renderRoute();
+    renderState();
+    message(route.launch);
+    if (announce) {
+      $('level-title').tabIndex = -1;
+      $('level-title').focus({ preventScroll: true });
+      if (compactScreen.matches) document.querySelector('.mission').scrollIntoView({ block: 'start' });
+    }
+  }
+
+  function nextSegment() {
+    const ahead = progress.best.findIndex((time, index) => index > active && time === null);
+    return ahead >= 0 ? ahead : progress.best.indexOf(null);
+  }
+
+  function showResult() {
+    if ($('help').open || $('result').open || state.outcome !== 'win') return;
+    clearTimeout(timer);
+    timer = 0;
+    const gold = state.used <= route.gold;
+    $('result-title').textContent = voyageComplete ? '海上有光了' : '灯塔点亮了';
+    $('result-icon').setAttribute('href', gold ? '#i-light' : '#i-gate');
+    $('result-detail').textContent = `「${route.name}」用 ${state.used} 拍送达。${gold ? '获得金印。' : `再少用 ${state.used - route.gold} 拍就能获得金印。`}`;
+    const record = $('result-record');
+    record.hidden = storageAvailable && !lighthouseRecord;
+    record.textContent = storageAvailable ? '创造了新的航程纪录。' : '当前浏览器无法存档，刷新后会丢失本次纪录。';
+    $('result-next').firstChild.textContent = nextSegment() === -1 ? '返回海图' : '继续投递';
+    $('result').showModal();
+    $('result-next').focus();
+  }
+
+  function continueRoute() {
+    const next = nextSegment();
+    if (next >= 0) openRoute(next, true);
+    else $('result').close();
+  }
+
+  function reportMove(step, move) {
+    if (state.outcome === 'win') {
+      message(`投递成功，用了 ${state.used} 拍。`, 'win');
+    } else if (state.outcome === 'reef') {
+      message(move.hitOnJump ? '跳上了暗礁。撤回一拍，换个落脚点。' : '潮水把船带上了暗礁。撤回试试另一条路。', 'danger');
+    } else if (state.outcome === 'fuel') {
+      message('航程用尽。可以撤回几拍，或重开这一航段。', 'danger');
+    } else if (guide === 'wait') {
+      message(state.ring === 0 ? '等潮一拍，让邮船随潮靠向入口。' : '等潮一拍，让内环浮标转过来。');
+    } else if (targets.in.next?.outcome === 'win') {
+      message('已对齐灯塔入口。向内跳，完成投递。');
+    } else if (move.picked && state.cargo === route.full) {
+      message(guide === 'in' ? '浮标已对齐，向内跳到灯塔所在的内环。' : '信标收齐了。把船开到内环，与金色入口对齐。');
+    } else if (move.picked) {
+      const count = route.signals.filter(signal => state.cargo & signal.bit).length;
+      message(`收取一枚信标，还有 ${route.signals.length - count} 枚。`);
+    } else if (active === 0 && boardingGuide() === 'in') {
+      message('浮标已对齐，现在可以向内跳了。');
+    } else if (state.phase === motion.before.phase) {
+      message('已跳到浮标。轨道停在了这一拍。');
+    } else if (step === 'wait') {
+      message('潮转一拍，船留在同一枚浮标上。');
+    } else {
+      const drift = route.speed[state.ring];
+      message(drift ? `已到${RING_NAMES[state.ring]}，随潮${drift > 0 ? '顺' : '逆'}转一格。` : '已到静止的中环，其他轨道转过一格。');
+    }
+  }
+
+  function takeTurn(step) {
+    if (state.outcome) return;
+    const move = predict(route, state, step, armed);
+    if (!move.next) { message(blocked[move.block]); return; }
+    const before = state;
+    history.push({ state: before, armed });
+    state = move.next;
+    armed = false;
+    hintMove = null;
+    chartHover = '';
+    const jump = step === 'wait' ? 0 : compactScreen.matches ? 88 : 108;
+    const drift = state.phase !== before.phase ? (compactScreen.matches ? 136 : 166) : 0;
+    motion = { before, move, jump, duration: jump + drift, started: performance.now() };
+    if (state.outcome === 'win') {
+      const previouslyComplete = !progress.best.includes(null);
+      const previous = Math.min(bestTime(readProgress(), active) ?? Infinity, progress.best[active] ?? Infinity);
+      lighthouseRecord = state.used < previous;
+      if (lighthouseRecord) progress.best[active] = state.used;
+      saveProgress();
+      voyageComplete = !progress.best.includes(null) && (!previouslyComplete || active === routes.length - 1);
+      renderNavigation();
+      timer = window.setTimeout(showResult, reducedMotion.matches ? 0 : motion.duration + 315);
+    }
+    renderState();
+    reportMove(step, move);
+    play(state.outcome === 'win' ? 'win' : state.outcome === 'reef' ? 'reef' : move.picked ? 'light' : step === 'wait' ? 'wait' : 'step');
+  }
+
+  function undo() {
+    if (!history.length) return;
+    clearTimeout(timer);
+    timer = 0;
+    if ($('result').open) $('result').close();
+    ({ state, armed } = history.pop());
+    motion = null;
+    hintMove = null;
+    chartHover = '';
+    renderState();
+    const lockStatus = armed ? '定潮已恢复为就绪。' : state.locks ? `还有 ${state.locks} 次定潮。` : '';
+    message(`退回第 ${state.used} 拍。${lockStatus}`);
+  }
+
+  function toggleLock() {
+    if (!state.locks || state.outcome) return;
+    armed = !armed;
+    renderState();
+    if (armed) play('lock');
+    if (hintMove) sayHint();
+    else message(armed ? '定潮已就绪。下一次跳跃后，轨道不会转动。' : '定潮已取消，跳跃后会正常随潮漂移。');
+  }
+
+  function sayHint() {
+    const planned = predict(route, state, hintMove.step, hintMove.freeze);
+    const command = `「${targetName(hintMove.step, planned)}」`;
+    if (hintMove.freeze !== armed) {
+      message(hintMove.freeze ? `试试先「定潮」，再${command}。` : `先取消「定潮」，再${command}。`);
+    } else {
+      message(`试试${command}。虚线预告了这一拍的落点。`);
+    }
+  }
+
+  function hint() {
+    if (state.outcome) return;
+    hintMove = findHint(route, state);
+    renderState();
+    if (hintMove) sayHint();
+    else message('剩余航程内没有可送达的路线。撤回几拍再试。', 'danger');
+  }
+
+  stepButtons.forEach(button => {
+    const step = button.dataset.step;
+    button.addEventListener('click', event => {
+      if (event.detail > 0 && targets[step].next) canvas.focus({ preventScroll: true });
+      takeTurn(step);
+    });
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      buttonHover = step;
+      paintChart();
+    });
+    button.addEventListener('pointerleave', () => { buttonHover = ''; paintChart(); });
+    button.addEventListener('focus', () => {
+      if (!button.matches(':focus-visible')) return;
+      keyFocus = step;
+      paintChart();
+    });
+    button.addEventListener('blur', () => { keyFocus = ''; paintChart(); });
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const pointed = chart.hit(event);
+    if (pointed === chartHover) return;
+    chartHover = pointed;
+    canvas.classList.toggle('is-target', Boolean(pointed));
+    paintChart();
+  });
+  canvas.addEventListener('pointerleave', () => {
+    chartHover = '';
+    canvas.classList.remove('is-target');
+    paintChart();
+  });
+  canvas.addEventListener('click', event => {
+    const step = chart.hit(event);
+    if (step) takeTurn(step);
+  });
+
+  $('lock').addEventListener('click', toggleLock);
+  $('undo').addEventListener('click', undo);
+  $('restart').addEventListener('click', () => openRoute(active));
+  $('hint').addEventListener('click', hint);
+  $('sound').addEventListener('click', () => {
+    progress.sound = !progress.sound;
+    saveProgress();
+    renderSound();
+    if (progress.sound) play('light');
+    else if (audio?.state === 'running') audio.suspend().catch(() => {});
+  });
+  $('help-open').addEventListener('click', () => $('help').showModal());
+  $('help').addEventListener('close', () => { if (timer) showResult(); });
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
+  $('result-next').addEventListener('click', continueRoute);
+  $('next-route').addEventListener('click', showResult);
+  $('result-replay').addEventListener('click', () => openRoute(active, true));
+  reducedMotion.addEventListener('change', paintChart);
+
+  const keySteps = new Map([
+    ['arrowup', 'in'], ['arrowdown', 'out'], ['arrowleft', 'ccw'], ['arrowright', 'cw'],
+    ['w', 'in'], ['s', 'out'], ['a', 'ccw'], ['d', 'cw'], ['e', 'wait'], [' ', 'wait'],
+  ]);
+  const shortcuts = new Map([['f', toggleLock], ['z', undo], ['r', () => openRoute(active)], ['h', hint]]);
+  window.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || $('help').open || $('result').open) return;
+    const key = event.key.toLowerCase();
+    if (key === ' ' && event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible')) return;
+    const step = keySteps.get(key);
+    const shortcut = shortcuts.get(key);
+    if (!step && !shortcut) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (step) {
+      if (targets[step].next) canvas.focus({ preventScroll: true });
+      takeTurn(step);
+    } else {
+      shortcut();
+    }
+  });
+
+  renderSound();
+  openRoute(active);
+})();
+</script>
+</body>
+</html>

@@ -50,6 +50,8 @@
 | `pelican-bicycle` | 鹈鹕踩单车十版对标 | 同题 Prompt + 十版独立单文件 + 盲评聚合 | **前六版已定版冻结（2026-11）**；2026-12-18 经用户确认先后增补第 7 版 `gemini-hydrogen/`、第 8 版 `spark-1.3/` 与第 9 版 `gpt-6.3-astra/`（均为外部产出逐字节原样收录），2026-12-19 增补第 10 版 `glm-5.4/`（当前会话 GLM-5.4 按同题提示词生成，经无头 Chrome 实测修正）并登记聚合页，此后目录整体再冻结；六个同题样本仍以首轮产出为准，后续迭代一律另起新目录，不得覆盖本目录 |
 | `echo-self` | 昨日之我：时间循环合作解谜 | 回声逐帧录制重演 + 单向平台/压力板/活人板/幽灵砖 + Canvas 2D + 合成音效 | 单文件 `index.html`；DPR 自适应缩放 + 触屏虚拟按键 + localStorage 进度存档（v1 键白名单校验）；双击即玩 |
 | `dragons-wake` | 游龙引：国风画圈封灵弹幕战 | Canvas 2D + 轨迹闭环判定 + Web Audio + 存档白名单校验 | 单文件 `index.html`（约 12.8 MiB，插画/音频/字体全 Data URI 内联）；GPT Astra 6.3 外部产出按官方构建收录（2026-12-29）；TS 源码未入库，改动需源 zip 重跑 `build.mjs --standalone` |
+| `tide-postman` | 环潮邮差：潮汐轨道解谜 | Canvas 海图 + SVG/DOM 界面 + 潮汐循环确定性推演 + 进度白名单校验 | 单文件 `index.html`（约 71 KB）；GPT 6.3 Astra 外部产出原样收录（2026-12-30，仅增补 favicon 与 `viewport-fit=cover`）；存档键 `tidal-post.progress.v1` |
+| `dragonfall` | 斩龙 · DRAGONFALL：国风反弹动作战 | Canvas 2D 多层渲染 + 凝时慢放判定 + Web Audio 合成音效 + 存档白名单校验 | 单文件 `index.html`（约 78 KB）；GPT 6.3 Astra 外部产出原样收录（2026-12-30，仅增补 favicon）；存档键 `dragonfall.v1`；通关解锁无尽劫 |
 
 ## 5. 新子应用接入（按序完成，缺一不可）
 
