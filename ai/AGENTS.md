@@ -52,6 +52,7 @@
 | `dragons-wake` | 游龙引：国风画圈封灵弹幕战 | Canvas 2D + 轨迹闭环判定 + Web Audio + 存档白名单校验 | 单文件 `index.html`（约 12.8 MiB，插画/音频/字体全 Data URI 内联）；GPT Astra 6.3 外部产出按官方构建收录（2026-12-29）；TS 源码未入库，改动需源 zip 重跑 `build.mjs --standalone` |
 | `tide-postman` | 环潮邮差：潮汐轨道解谜 | Canvas 海图 + SVG/DOM 界面 + 潮汐循环确定性推演 + 进度白名单校验 | 单文件 `index.html`（约 71 KB）；GPT 6.3 Astra 外部产出原样收录（2026-12-30，仅增补 favicon 与 `viewport-fit=cover`）；存档键 `tidal-post.progress.v1` |
 | `dragonfall` | 斩龙 · DRAGONFALL：国风反弹动作战 | Canvas 2D 多层渲染 + 凝时慢放判定 + Web Audio 合成音效 + 存档白名单校验 | 单文件 `index.html`（约 78 KB）；GPT 6.3 Astra 外部产出原样收录（2026-12-30，仅增补 favicon）；存档键 `dragonfall.v1`；通关解锁无尽劫 |
+| `moonweave` | 织月 · Moonweave：月光织网物理捕虫 | Canvas 2D + Verlet 质点丝网（悬链下垂 / 疲劳断裂 / 交叉自动打结）+ 沿丝 Dijkstra 爬行 + Web Audio 合成 | 单文件 `index.html`（约 67 KB）；GLM-5.4 生成原样收录（2026-12-30）；存档键 `moonweave.best`；只读调试句柄 `window.__moonweave` |
 
 ## 5. 新子应用接入（按序完成，缺一不可）
 

@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b1e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23070b1e'/><g stroke='%23cfe0f5' stroke-width='1.2' fill='none' opacity='0.85'><circle cx='15' cy='16' r='9.5'/><circle cx='15' cy='16' r='4.5'/><path d='M15 6.5v19M5.5 16h19M8.3 9.3l13.4 13.4M21.7 9.3L8.3 22.7'/></g><circle cx='25.5' cy='7.5' r='4' fill='%23f3ecd6'/></svg>">
+<title>织月 · Moonweave</title>
+<style>
+:root {
+  --night-deep: #070b1e;
+  --night-mid: #121836;
+  --night-horizon: #261646;
+  --dawn-glow: #e9a06e;
+  --moon: #f3ecd6;
+  --silk: #cfe0f5;
+  --ink: #eceef5;
+  --ink-dim: #a9b0c6;
+  --ink-mute: #6f7690;
+  --panel: rgba(8, 11, 28, 0.68);
+  --line: rgba(207, 224, 245, 0.22);
+  --accent: #d8ff7a;
+  --danger: #ff8a6a;
+  --radius: 14px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --font-display: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", "Times New Roman", serif;
+  --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", Menlo, Consolas, monospace;
+  --motion-fast: 160ms; --motion-base: 280ms; --motion-slow: 600ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--night-deep);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; pointer-events: auto; }
+.ui { position: fixed; inset: 0; pointer-events: none; }
+
+.hud { position: absolute; inset: 0; padding: calc(env(safe-area-inset-top, 0px) + var(--space-4)) calc(env(safe-area-inset-right, 0px) + var(--space-5)) 0 calc(env(safe-area-inset-left, 0px) + var(--space-5)); display: flex; justify-content: space-between; align-items: flex-start; font-size: 14px; }
+.hud[hidden] { display: none; }
+.hud-group { display: flex; gap: var(--space-3); align-items: center; }
+.stat { display: flex; align-items: center; gap: var(--space-2); padding: 6px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-variant-numeric: tabular-nums; }
+.stat svg { width: 16px; height: 16px; color: var(--ink-dim); flex: none; }
+.stat b { font-weight: 600; }
+.stat .dim { color: var(--ink-mute); margin-left: -2px; }
+.stat.low b { color: var(--danger); }
+.lives { display: flex; gap: 2px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+.lives svg { width: 18px; height: 18px; color: var(--ink); transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out); }
+.lives svg.lost { opacity: .16; transform: scale(.8); }
+.score { font-family: var(--font-mono); font-size: 20px; letter-spacing: .04em; padding: 6px 12px; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.iconbtn { pointer-events: auto; width: 34px; height: 34px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; color: var(--ink-dim); cursor: pointer; padding: 0; }
+.iconbtn svg { width: 16px; height: 16px; }
+.iconbtn:hover { color: var(--ink); }
+@media (pointer: coarse) { .iconbtn { width: 44px; height: 44px; } .iconbtn svg { width: 18px; height: 18px; } }
+
+.tip { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: min(calc(100vw - 32px), 560px); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-6)); transform: translateY(8px); padding: 10px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: 14px; line-height: 1.5; color: var(--ink-dim); text-align: center; opacity: 0; transition: opacity var(--motion-slow) var(--ease-out), transform var(--motion-slow) var(--ease-out); }
+.tip[hidden] { display: none; }
+.tip.show { opacity: 1; transform: translateY(0); }
+.tip.warn { border-color: rgba(255,138,106,.5); color: var(--ink); }
+
+.screen { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-5); pointer-events: auto; background: radial-gradient(ellipse at 50% 45%, rgba(6,9,24,.58), rgba(5,7,18,.86)); animation: fade var(--motion-slow) var(--ease-out) both; }
+.screen[hidden] { display: none; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+.card { width: min(460px, 100%); text-align: center; }
+.title { font-family: var(--font-display); font-size: clamp(64px, 14vw, 112px); font-weight: 400; letter-spacing: .2em; margin: 0; line-height: 1; color: var(--moon); text-indent: .2em; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .52em; text-indent: .52em; color: var(--ink-mute); margin: var(--space-3) 0 0; }
+.lede { font-size: 15px; line-height: 1.75; color: var(--ink-dim); margin: var(--space-6) auto 0; max-width: 30em; }
+.btn { pointer-events: auto; margin-top: var(--space-6); padding: 14px 32px; font: inherit; font-size: 16px; letter-spacing: .22em; text-indent: .22em; color: var(--night-deep); background: var(--moon); border: 0; border-radius: 999px; cursor: pointer; transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out); }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(243,236,214,.28); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); margin-left: var(--space-3); }
+.btn.ghost:hover { box-shadow: none; border-color: var(--ink-dim); }
+.actions { margin-top: var(--space-6); }
+.how { margin: var(--space-6) auto 0; display: grid; gap: var(--space-2); font-size: 13px; line-height: 1.6; color: var(--ink-dim); text-align: left; max-width: 24em; }
+.how div { display: flex; gap: var(--space-3); align-items: baseline; }
+.how kbd { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); min-width: 3.6em; text-align: center; flex: none; }
+.best { margin-top: var(--space-5); font-size: 12px; color: var(--ink-mute); letter-spacing: .14em; }
+
+.dawn-title { font-family: var(--font-display); font-size: clamp(36px, 8vw, 56px); margin: 0; letter-spacing: .14em; color: var(--moon); font-weight: 400; line-height: 1.2; }
+.dawn-sub { font-size: 13px; color: var(--ink-dim); letter-spacing: .3em; text-indent: .3em; margin: var(--space-3) 0 0; }
+.result { margin: var(--space-6) auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.result div { background: var(--panel); padding: var(--space-4); }
+.result small { display: block; font-size: 12px; letter-spacing: .24em; color: var(--ink-mute); }
+.result b { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 24px; font-weight: 500; }
+.verdict { margin: var(--space-5) auto 0; font-size: 15px; line-height: 1.7; color: var(--ink-dim); max-width: 26em; }
+
+.pause-card { padding: var(--space-6) var(--space-7); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.pause-card p { margin: 0 0 var(--space-4); font-family: var(--font-display); font-size: 24px; letter-spacing: .3em; text-indent: .3em; color: var(--moon); }
+
+@media (max-width: 480px) {
+  .hud { font-size: 13px; }
+  .stat { padding: 5px 10px; }
+  .score { font-size: 17px; min-width: 48px; padding: 5px 8px; }
+  .how { max-width: 100%; }
+  .result b { font-size: 20px; }
+  .actions { display: flex; flex-direction: column; gap: var(--space-3); }
+  .btn.ghost { margin-left: 0; margin-top: 0; }
+}
+</style>
+</head>
+<body>
+<div class="ui">
+<canvas id="stage"></canvas>
+  <div class="hud" id="hud" hidden>
+    <div class="hud-group">
+      <div class="stat" id="statFood"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><ellipse cx="12" cy="13.5" rx="3" ry="5.5"/><path d="M9.5 10.5 5 7.5M14.5 10.5 19 7.5M9 14l-5 2M15 14l5 2M9.5 17l-4 3.5M14.5 17l4 3.5M12 8V4.5"/></svg><b id="food">0</b><span class="dim">/ <span id="goal">5</span></span></div>
+      <div class="stat" id="statSilk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20C8 12 12 8 20 4M4 12c4 0 8-2 10-6M9 20c0-4 2-8 6-10"/></svg><b id="silk">12</b></div>
+    </div>
+    <div class="hud-group">
+      <div class="lives" id="lives"></div>
+      <div class="score" id="score">0</div>
+      <button class="iconbtn" id="btnPause" type="button" aria-label="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    </div>
+  </div>
+  <div class="tip" id="tip" hidden></div>
+
+  <div class="screen" id="title">
+    <div class="card">
+      <h1 class="title">织月</h1>
+      <p class="eyebrow">MOONWEAVE</p>
+      <p class="lede">你是月光下的一只蜘蛛。从树枝拉出丝线，织一张会垂、会晃、会被风吹动的网，粘住夜里的飞虫。太阳升起之前，喂饱自己。</p>
+      <div><button class="btn" id="btnStart" type="button">开始织网</button></div>
+      <div class="how">
+        <div><kbd>拖动</kbd><span>按住树枝或网上的任一点，拖出一根丝。丝与丝交叉的地方会自动打结</span></div>
+        <div><kbd>点击</kbd><span>蜘蛛会沿着丝爬过去，把粘住的虫子裹起来，收回丝线</span></div>
+        <div><kbd>留意</kbd><span>胡蜂会割断丝，裹它的时候还会蜇你。风大的时候，网会歪</span></div>
+      </div>
+      <p class="best" id="best">最高纪录 0</p>
+    </div>
+  </div>
+
+  <div class="screen" id="dawn" hidden>
+    <div class="card">
+      <h2 class="dawn-title" id="dawnTitle">第 1 夜 · 日出</h2>
+      <p class="dawn-sub" id="dawnSub">天亮了，你活了下来</p>
+      <div class="result">
+        <div><small>捕获</small><b id="rFood">0 / 5</b></div>
+        <div><small>得分</small><b id="rScore">0</b></div>
+      </div>
+      <p class="verdict" id="dawnNote"></p>
+      <div class="actions"><button class="btn" id="btnNext" type="button">下一夜</button><button class="btn ghost" id="btnRetry" type="button">重来这一夜</button></div>
+    </div>
+  </div>
+
+  <div class="screen" id="over" hidden>
+    <div class="card">
+      <h2 class="dawn-title">夜尽了</h2>
+      <p class="dawn-sub">蜘蛛也有失手的时候</p>
+      <div class="result">
+        <div><small>撑过</small><b id="oNights">0 夜</b></div>
+        <div><small>总分</small><b id="oScore">0</b></div>
+      </div>
+      <p class="best" id="oBest"></p>
+      <div><button class="btn" id="btnAgain" type="button">再来一夜</button></div>
+    </div>
+  </div>
+
+  <div class="screen" id="pause" hidden>
+    <div class="pause-card">
+      <p>已暂停</p>
+      <button class="btn" id="btnResume" type="button" style="margin-top:0">继续</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+(() => {
+// ============================================================
+//  织月 · Moonweave
+//  一张真正有弹性的物理网：Verlet 质点 + 只抗拉的丝。
+//  你拉出的每一根丝都会下垂、被风吹动、被虫子拉断。
+// ============================================================
+
+const TAU = Math.PI * 2;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const dist2 = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; return dx * dx + dy * dy; };
+const smooth = (t) => t * t * (3 - 2 * t);
+const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+// 1D 值噪声，输出 0–1，用于虫子转向、风的抖动
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise1 = (x) => { const i = Math.floor(x), f = x - i; return lerp(hash(i), hash(i + 1), smooth(f)); };
+
+// 点 p 到线段 ab：最近点参数 t、距离平方
+function segPoint(ax, ay, bx, by, px, py) {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy || 1e-4;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1);
+  return { t, d2: dist2(px, py, ax + dx * t, ay + dy * t) };
+}
+// 线段 ab 与 cd 的交点参数（t 在 ab 上，u 在 cd 上），端点附近不算
+function segIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+  const rx = bx - ax, ry = by - ay, sx = dx - cx, sy = dy - cy;
+  const den = rx * sy - ry * sx;
+  if (Math.abs(den) < 1e-6) return null;
+  const t = ((cx - ax) * sy - (cy - ay) * sx) / den;
+  const u = ((cx - ax) * ry - (cy - ay) * rx) / den;
+  return (t > 0.04 && t < 0.96 && u > 0.03 && u < 0.97) ? { t, u } : null;
+}
+
+// ------------------------------------------------------------
+//  合成音效：风、蟋蟀、拉丝、粘住、收获、断裂
+// ------------------------------------------------------------
+const Sound = {
+  ctx: null, master: null, wind: null, cricket: null, muted: false,
+  init() {
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const ctx = this.ctx = new AC();
+      const master = this.master = ctx.createGain();
+      master.gain.value = 0.5; master.connect(ctx.destination);
+      // 风：循环白噪声过低通
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 0.4;
+      const wg = this.wind = ctx.createGain(); wg.gain.value = 0;
+      src.connect(lp); lp.connect(wg); wg.connect(master); src.start();
+      // 蟋蟀：4.4kHz 正弦被 26Hz 方波调幅
+      const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 4400;
+      const am = ctx.createGain(); am.gain.value = 0;
+      const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 26;
+      const lg = ctx.createGain(); lg.gain.value = 0.5;
+      const off = ctx.createConstantSource(); off.offset.value = 0.5;
+      lfo.connect(lg); lg.connect(am.gain); off.connect(am.gain);
+      const vol = this.cricket = ctx.createGain(); vol.gain.value = 0.02;
+      osc.connect(am); am.connect(vol); vol.connect(master);
+      osc.start(); lfo.start(); off.start();
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.05); },
+  // 页面切后台时挂起音频，回来再恢复
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); },
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); },
+  setWind(v) { if (this.wind) this.wind.gain.setTargetAtTime(clamp(v, 0, 1) * 0.16, this.ctx.currentTime, 0.25); },
+  tone(freq, dur, type = 'sine', vol = 0.2, delay = 0, slide = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  noise(dur, vol = 0.2, freq = 2000) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const n = Math.ceil(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(this.master); src.start(t);
+  },
+  silk(len) { this.tone(lerp(880, 320, clamp(len / 380, 0, 1)), 0.22, 'triangle', 0.07, 0, -120); },
+  stick() { this.tone(620, 0.14, 'sine', 0.14, 0, 180); this.tone(105, 0.3, 'sine', 0.12); this.noise(0.07, 0.06, 3200); },
+  wrap() { this.tone(523, 0.1, 'sine', 0.1); this.tone(784, 0.12, 'sine', 0.1, 0.07); this.tone(1047, 0.2, 'sine', 0.1, 0.14); },
+  snap() { this.noise(0.12, 0.26, 1600); this.tone(85, 0.22, 'sine', 0.16, 0, -40); },
+  hurt() { this.tone(150, 0.32, 'sawtooth', 0.14, 0, -90); this.noise(0.2, 0.14, 700); },
+  deny() { this.tone(220, 0.16, 'sine', 0.08, 0, -50); },
+  dawn() { [392, 494, 587, 784].forEach((f, i) => this.tone(f, 0.7, 'sine', 0.08, i * 0.17)); },
+  over() { [330, 262, 196].forEach((f, i) => this.tone(f, 0.6, 'triangle', 0.08, i * 0.22)); },
+};
+
+// ------------------------------------------------------------
+//  画布与全局状态
+// ------------------------------------------------------------
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+let state = 'title';          // title | playing | paused | dawn | over
+let night = 1, food = 0, goal = 5, silk = 0, score = 0, timeP = 0, nightLen = 90;
+let bugs = [], parts = [];
+let T = 0, shake = 0, flashDanger = 0;
+let best = 0;
+try { const v = +(localStorage.getItem('moonweave.best') || 0); best = Number.isSafeInteger(v) && v > 0 ? v : 0; } catch (e) {}
+
+// ------------------------------------------------------------
+//  世界：节点与丝（Verlet 积分，丝只抗拉不抗压）
+// ------------------------------------------------------------
+const GRAV = 760;             // 重力 px/s²
+const SILK_START = 14, SILK_MAX = 24;
+const SLACK = 1.06;           // 丝比两端距离长 6%，重力下会自然下垂
+const SNAP = isTouch ? 40 : 24;
+let MAXLEN = 300;
+
+const World = {
+  nodes: [], strands: [], anchors: [], nextId: 1,
+  reset(pts) {
+    this.nodes = []; this.strands = []; this.anchors = []; this.nextId = 1;
+    for (const p of pts) { const n = this.addNode(p.x, p.y, true); n.dew = 0; this.anchors.push(n); }
+  },
+  addNode(x, y, pin = false, mass = 1) {
+    const n = { x, y, px: x, py: y, pin, mass, id: this.nextId++, dew: pin ? 0 : rand(1.7, 3.6), bug: null, orphan: false };
+    this.nodes.push(n); return n;
+  },
+  addStrand(a, b, sticky = true, rest = null, slack = 1) {
+    if (!a || !b || a === b) return null;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d < 2) return null;
+    const s = { a, b, rest: (rest ?? d) * slack, sticky, broken: false, strain: 0, fatigue: 0, fresh: 1 };
+    this.strands.push(s); return s;
+  },
+  // 在丝的 t 处插入节点，原丝拆成两段
+  splitStrand(s, t, mass = 1) {
+    const m = this.addNode(lerp(s.a.x, s.b.x, t), lerp(s.a.y, s.b.y, t), false, mass);
+    m.dew = rand(2.2, 4.2);
+    s.broken = true;
+    this.addStrand(s.a, m, s.sticky, s.rest * t);
+    this.addStrand(m, s.b, s.sticky, s.rest * (1 - t));
+    return m;
+  },
+  nearestStrand(x, y, maxD) {
+    let best = null, bd = maxD * maxD;
+    for (const s of this.strands) {
+      if (s.broken) continue;
+      const r = segPoint(s.a.x, s.a.y, s.b.x, s.b.y, x, y);
+      if (r.d2 < bd) { bd = r.d2; best = { s, t: r.t, d: Math.sqrt(r.d2) }; }
+    }
+    return best;
+  },
+  nearestNode(x, y, maxD) {
+    let best = null, bd = maxD * maxD;
+    for (const n of this.nodes) {
+      const d2 = dist2(x, y, n.x, n.y);
+      if (d2 < bd) { bd = d2; best = n; }
+    }
+    return best;
+  },
+  connected(n) { for (const s of this.strands) if (!s.broken && (s.a === n || s.b === n)) return true; return false; },
+  liveStrands() { let c = 0; for (const s of this.strands) if (!s.broken) c++; return c; },
+  // 从锚点出发能到达的节点才是网的一部分；断丝后挂下来的整段子链都是孤立点，会自由落体
+  markOrphans() {
+    const reach = new Set(), q = [];
+    for (const n of this.nodes) if (n.pin) { reach.add(n); q.push(n); }
+    const adj = new Map();
+    for (const s of this.strands) {
+      if (s.broken) continue;
+      const la = adj.get(s.a); if (la) la.push(s.b); else adj.set(s.a, [s.b]);
+      const lb = adj.get(s.b); if (lb) lb.push(s.a); else adj.set(s.b, [s.a]);
+    }
+    while (q.length) { const n = q.pop(); for (const m of adj.get(n) || []) if (!reach.has(m)) { reach.add(m); q.push(m); } }
+    for (const n of this.nodes) if (!n.pin) n.orphan = !reach.has(n);
+  },
+  // 断开连着 n 的所有活丝
+  cutAround(n, fx) {
+    let cut = 0;
+    for (const s of this.strands) {
+      if (s.broken || (s.a !== n && s.b !== n)) continue;
+      s.broken = true; cut++;
+      if (fx) spawnSnap((s.a.x + s.b.x) / 2, (s.a.y + s.b.y) / 2);
+    }
+    if (cut) { Sound.snap(); this.markOrphans(); }
+    return cut;
+  },
+  step(dt, wind, t) {
+    const g = GRAV * dt * dt, wx = wind * dt * dt;
+    for (const n of this.nodes) {
+      if (n.pin || n.orphan) continue;
+      const vx = (n.x - n.px) * 0.988, vy = (n.y - n.py) * 0.988;
+      n.px = n.x; n.py = n.y;
+      n.x += vx + wx * (0.6 + noise1(n.id * 0.7 + t * 1.1) * 0.8);
+      n.y += vy + g;
+    }
+    const strands = this.strands;
+    for (let it = 0; it < 6; it++) {
+      for (let i = 0; i < strands.length; i++) {
+        const s = strands[i];
+        if (s.broken) continue;
+        const a = s.a, b = s.b;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1e-4;
+        if (d <= s.rest) continue;
+        const ma = a.pin ? 0 : 1 / a.mass, mb = b.pin ? 0 : 1 / b.mass;
+        const tot = ma + mb; if (!tot) continue;
+        const k = (d - s.rest) / d * 0.85 / tot;
+        a.x += dx * k * ma; a.y += dy * k * ma;
+        b.x -= dx * k * mb; b.y -= dy * k * mb;
+      }
+    }
+    // 疲劳：约束没能拉回的过度拉伸会累积，久了就断
+    for (let i = 0; i < strands.length; i++) {
+      const s = strands[i];
+      if (s.broken) continue;
+      s.strain = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) / s.rest;
+      const over = s.strain - 1.1;
+      if (over > 0) s.fatigue += over * 0.3; else s.fatigue = Math.max(0, s.fatigue - 0.03);
+      if (s.fatigue > 1) { s.broken = true; onStrandBreak(s); }
+    }
+  },
+};
+
+// 沿未断的丝找最短路程（Dijkstra，按像素距离；BFS 的最少跳数在细分的网上会绕远）
+function findPath(from, to) {
+  if (from === to) return [to];
+  const adj = new Map();
+  const link = (p, q) => { const l = adj.get(p); if (l) l.push(q); else adj.set(p, [q]); };
+  for (const s of World.strands) {
+    if (s.broken) continue;
+    link(s.a, s.b); link(s.b, s.a);
+  }
+  const dist = new Map([[from, 0]]), prev = new Map(), open = [from], closed = new Set();
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[bi])) bi = i;
+    const n = open.splice(bi, 1)[0];
+    if (n === to) break;
+    closed.add(n);
+    for (const m of adj.get(n) || []) {
+      if (closed.has(m)) continue;
+      const nd = dist.get(n) + Math.hypot(m.x - n.x, m.y - n.y);
+      if (nd < (dist.get(m) ?? Infinity)) { dist.set(m, nd); prev.set(m, n); if (!open.includes(m)) open.push(m); }
+    }
+  }
+  if (!prev.has(to)) return null;
+  const path = []; let c = to;
+  while (c !== from) { path.unshift(c); c = prev.get(c); }
+  return path;
+}
+
+// ------------------------------------------------------------
+//  布局：锚点、树枝、山、星、草
+// ------------------------------------------------------------
+let branches = [], hills = [], grass = [], stars = [], motes = [];
+function layout() {
+  const portrait = H > W * 1.05;
+  const pts = portrait
+    ? [{ x: .5, y: .085 }, { x: .09, y: .27 }, { x: .91, y: .29 }, { x: .11, y: .72 }, { x: .89, y: .74 }]
+    : [{ x: .3, y: .14 }, { x: .7, y: .12 }, { x: .1, y: .42 }, { x: .9, y: .4 }, { x: .5, y: .88 }];
+  const brs = portrait
+    ? [{ x0: .5, y0: -.06, cx: .46, cy: .04, w: 9 }, { x0: -.06, y0: .31, cx: .02, cy: .27, w: 8 }, { x0: 1.06, y0: .33, cx: .98, cy: .28, w: 8 }, { x0: -.06, y0: .76, cx: .03, cy: .72, w: 7 }, { x0: 1.06, y0: .78, cx: .97, cy: .73, w: 7 }]
+    : [{ x0: -.06, y0: .34, cx: .08, cy: .1, w: 11 }, { x0: 1.06, y0: .32, cx: .92, cy: .08, w: 11 }, { x0: -.06, y0: .44, cx: .02, cy: .42, w: 7 }, { x0: 1.06, y0: .42, cx: .98, cy: .39, w: 7 }, { x0: .5, y0: 1.06, cx: .53, cy: .98, w: 5 }];
+  const anchorPts = pts.map(p => ({ x: p.x * W, y: p.y * H }));
+  branches = brs.map((b, i) => {
+    const leaves = [];
+    const n = i === 4 ? 1 : randInt(2, 4);
+    for (let k = 0; k < n; k++) leaves.push({ t: rand(.35, .85), side: Math.random() < .5 ? -1 : 1, len: rand(.045, .085), ang: rand(.5, 1.1), ph: rand(0, TAU) });
+    return { ...b, tip: pts[i], leaves, idx: i };
+  });
+  hills = [];
+  for (let i = 0; i <= 48; i++) hills.push((portrait ? .9 : .865) + (noise1(i * 0.33 + 7) - 0.5) * 0.07);
+  grass = [];
+  for (let i = 0; i < 90; i++) grass.push({ x: Math.random(), h: rand(.03, .11), ph: rand(0, TAU), w: rand(1, 2.2) });
+  stars = [];
+  for (let i = 0; i < 220; i++) stars.push({ x: Math.random(), y: Math.random() * 0.72, r: rand(.4, 1.5), ph: rand(0, TAU), sp: rand(1, 3) });
+  motes = [];
+  for (let i = 0; i < 70; i++) motes.push({ x: Math.random(), y: rand(.1, .95), ph: rand(0, TAU), r: rand(.6, 1.6) });
+  return anchorPts;
+}
+function bez(b, t) {
+  const u = 1 - t, x0 = b.x0 * W, y0 = b.y0 * H, cx = b.cx * W, cy = b.cy * H, tx = b.tip.x * W, ty = b.tip.y * H;
+  return { x: u * u * x0 + 2 * u * t * cx + t * t * tx, y: u * u * y0 + 2 * u * t * cy + t * t * ty };
+}
+
+// ------------------------------------------------------------
+//  织网：拖出一根丝，与已有丝的交叉点自动打结
+// ------------------------------------------------------------
+const drag = { on: false, id: -1, from: null, x: 0, y: 0, snap: null, ok: false, len: 0 };
+const pointer = { x: 0, y: 0, down: false };
+
+// 一根丝由一串短段组成，有了中间质点才会下垂、会晃。返回 [a, …, b]
+function spinStrand(a, b, slack = SLACK) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  if (d < 2) return [a];
+  const n = Math.max(1, Math.round(d / 64)), chain = [a];
+  let prev = a;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const end = i === n ? b : World.addNode(lerp(a.x, b.x, t), lerp(a.y, b.y, t), false, 1);
+    World.addStrand(prev, end, true, null, slack);
+    chain.push(end); prev = end;
+  }
+  return chain;
+}
+
+function weave(from, px, py, snap) {
+  const ex = snap ? snap.x : px, ey = snap ? snap.y : py;
+  const len = Math.hypot(ex - from.x, ey - from.y);
+  if (len < 8 || len > MAXLEN || snap === from) return 0;
+  const end = snap || World.addNode(px, py, false, 1);
+  const cuts = [];
+  for (const o of World.strands) {
+    if (o.broken) continue;
+    const h = segIntersect(from.x, from.y, end.x, end.y, o.a.x, o.a.y, o.b.x, o.b.y);
+    if (h) cuts.push({ o, t: h.t, u: h.u });
+  }
+  cuts.sort((p, q) => p.t - q.t);
+  let prev = from, made = 0;
+  for (const c of cuts) {
+    const m = World.splitStrand(c.o, c.u);
+    const chain = spinStrand(prev, m);
+    made += chain.length - 1; spawnKnot(m.x, m.y);
+    prev = m;
+  }
+  const tail = spinStrand(prev, end);
+  made += tail.length - 1;
+  if (!made) { if (!snap) World.nodes.pop(); return 0; }
+  return made;
+}
+
+// 经典轮状网，用于标题画面的活演示；返回中心节点
+function demoWeb() {
+  const A = World.anchors;
+  let cx = 0, cy = 0; for (const a of A) { cx += a.x; cy += a.y; } cx /= A.length; cy /= A.length;
+  const c = World.addNode(cx, cy, false, 1);
+  const inner = [];
+  for (const a of A) {
+    const chain = spinStrand(a, c);
+    const m = chain[Math.floor(chain.length / 2)];
+    inner.push(m);
+  }
+  for (let i = 0; i < A.length; i++) spinStrand(inner[i], inner[(i + 1) % A.length]);
+  for (let i = 0; i < A.length; i++) spinStrand(A[i], A[(i + 1) % A.length]);
+  return c;
+}
+
+// ------------------------------------------------------------
+//  虫子
+// ------------------------------------------------------------
+const BUGS = {
+  gnat:    { r: 2.5, speed: 125, food: 1, silk: 1, escape: 9,   score: 10, mass: 2.5 },
+  moth:    { r: 7,   speed: 60,  food: 2, silk: 2, escape: 11,  score: 25, mass: 5 },
+  firefly: { r: 3.5, speed: 74,  food: 3, silk: 3, escape: 10,  score: 40, mass: 3 },
+  wasp:    { r: 8,   speed: 108, food: 4, silk: 4, escape: 2.2, score: 60, mass: 8, danger: true },
+};
+let moon = { x: 0, y: 0 };
+
+class Bug {
+  constructor(type, x, y, a) {
+    this.type = type; this.d = BUGS[type];
+    this.x = x; this.y = y; this.a = a;
+    this.ph = rand(0, TAU);
+    this.state = 'fly';           // fly | stuck | gone
+    this.node = null; this.stuckT = 0; this.age = 0; this.offT = 0;
+    this.leader = null;
+    this.size = rand(.85, 1.15);
+  }
+  update(dt, t) {
+    this.age += dt;
+    if (this.state === 'fly') this.fly(dt, t);
+    else if (this.state === 'stuck') this.struggle(dt, t);
+    const m = 80;
+    if (this.x > -m && this.x < W + m && this.y > -m && this.y < H + m) this.offT = 0; else this.offT += dt;
+  }
+  steer(ta, k, dt) {
+    let d = ta - this.a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+    this.a += d * k * dt;
+  }
+  fly(dt, t) {
+    const d = this.d;
+    if (this.type === 'moth') this.steer(Math.atan2(moon.y - this.y, moon.x - this.x), 1.1, dt);
+    else if (this.type === 'wasp' && state === 'playing' && noise1(this.ph + t * 0.35) > 0.58) this.steer(Math.atan2(spider.y - this.y, spider.x - this.x), 2.2, dt);
+    this.a += (noise1(this.ph + t * 1.4) - 0.5) * (this.type === 'gnat' ? 7 : 3) * dt;
+    if (this.leader) {
+      const L = this.leader;
+      if (dist2(L.x, L.y, this.x, this.y) > 46 * 46) this.steer(Math.atan2(L.y - this.y, L.x - this.x), 2.5, dt);
+    }
+    const v = d.speed * this.size * (0.75 + noise1(this.ph * 3 + t * 2.6) * 0.5);
+    this.x += Math.cos(this.a) * v * dt; this.y += Math.sin(this.a) * v * dt;
+    const hit = World.nearestStrand(this.x, this.y, d.r * this.size + 2);
+    if (hit) this.stick(hit);
+  }
+  struggle(dt, t) {
+    this.stuckT += dt;
+    const n = this.node;
+    if (!n || n.orphan || !World.connected(n)) { this.free(); return; }
+    // 虫子本身被粘住，只是轻微抖动；真正被拉动的是连着它的丝上的节点，网会跟着震
+    const jit = this.type === 'wasp' ? 3 : 1.5;
+    n.px -= Math.cos(this.ph * 7 + t * 23) * jit * dt;
+    n.py -= Math.sin(this.ph * 5 + t * 19) * jit * dt;
+    const pull = this.type === 'wasp' ? 150 : this.type === 'moth' ? 85 : 45;
+    const pulse = Math.max(0, Math.sin(t * 13 + this.ph)) * (this.stuckT < 0.35 ? 0.3 : 1);
+    if (pulse > 0) {
+      const ang = this.ph * 3 + noise1(t * 1.8 + this.ph) * TAU, fx = Math.cos(ang) * pull * pulse * dt, fy = Math.sin(ang) * pull * pulse * dt;
+      for (const s of World.strands) {
+        if (s.broken) continue;
+        const o = s.a === n ? s.b : s.b === n ? s.a : null;
+        if (o && !o.pin) { o.px -= fx; o.py -= fy; }
+      }
+    }
+    this.x = n.x; this.y = n.y;
+    if (this.stuckT > this.d.escape) { World.cutAround(n, true); this.free(); }
+  }
+  stick(hit) {
+    this.state = 'stuck';
+    this.node = World.splitStrand(hit.s, hit.t, this.d.mass);
+    this.node.bug = this; this.node.dew = 0;
+    this.stuckT = 0;
+    this.x = this.node.x; this.y = this.node.y;
+    onBugStuck(this);
+  }
+  free() {
+    if (this.node) { this.node.bug = null; this.node.mass = 1; }
+    this.node = null; this.state = 'fly'; this.stuckT = 0; this.offT = 0;
+    this.steer(Math.atan2(H * 0.5 - this.y, W * 0.5 - this.x) + rand(-0.6, 0.6), 1, 1);
+  }
+}
+
+// ------------------------------------------------------------
+//  蜘蛛
+// ------------------------------------------------------------
+const spider = {
+  x: 0, y: 0, ang: -Math.PI / 2, node: null, path: [], target: null, wrapping: 0, wrapT: 0, hurtT: 0, lives: 3, legPhase: 0,
+  reset(n) { this.node = n; this.x = n.x; this.y = n.y; this.path = []; this.target = null; this.wrapping = 0; this.ang = -Math.PI / 2; },
+  goTo(b, quiet = false) {
+    if (this.wrapping > 0 || !this.node) return false;
+    if (!b || b.state !== 'stuck' || !b.node) return false;
+    const path = findPath(this.node, b.node);
+    if (!path) { if (!quiet) { flashTip('够不着。先织一根丝把它连过来', true); Sound.deny(); } return false; }
+    this.path = path; this.target = b;
+    if (!quiet) Sound.tone(880, 0.05, 'sine', 0.05);
+    return true;
+  },
+  update(dt) {
+    if (this.hurtT > 0) this.hurtT -= dt;
+    // 目标在半路逃走了：顺手转向最近的另一只，不用再点
+    if (this.target && this.target.state !== 'stuck') {
+      this.path = []; this.target = null;
+      let alt = null, bd = Infinity;
+      for (const b of bugs) { if (b.state !== 'stuck') continue; const d = dist2(b.x, b.y, this.x, this.y); if (d < bd) { bd = d; alt = b; } }
+      if (alt) this.goTo(alt, true);
+    }
+    if (this.node && this.node.orphan) {
+      let best = null, bd = Infinity;
+      for (const n of World.nodes) {
+        if (n === this.node || n.orphan || (!n.pin && !World.connected(n))) continue;
+        const d = dist2(n.x, n.y, this.x, this.y);
+        if (d < bd) { bd = d; best = n; }
+      }
+      if (best) { this.node = best; this.path = []; this.target = null; }
+    }
+    if (this.path.length) {
+      const next = this.path[0];
+      const dx = next.x - this.x, dy = next.y - this.y, d = Math.hypot(dx, dy);
+      if (d < 5) {
+        this.x = next.x; this.y = next.y; this.node = next; this.path.shift();
+        if (!this.path.length) this.arrive();
+      } else {
+        this.x += dx / d * 240 * dt; this.y += dy / d * 240 * dt;
+        this.ang = Math.atan2(dy, dx);
+      }
+      this.legPhase += dt * 16;
+    } else if (this.node) {
+      this.x += (this.node.x - this.x) * Math.min(1, dt * 14);
+      this.y += (this.node.y - this.y) * Math.min(1, dt * 14);
+    }
+    if (this.wrapping > 0) { this.wrapT += dt; this.wrapping -= dt; if (this.wrapping <= 0) this.finish(); }
+    if (this.hurtT <= 0) for (const b of bugs) {
+      if (b.type === 'wasp' && b.state === 'fly' && dist2(b.x, b.y, this.x, this.y) < 17 * 17) { this.hit(); break; }
+    }
+  },
+  arrive() {
+    const b = this.target;
+    if (!b || b.state !== 'stuck') { this.target = null; return; }
+    this.wrapping = b.type === 'wasp' ? 0.7 : 0.5; this.wrapT = 0;
+  },
+  finish() {
+    const b = this.target; this.target = null;
+    if (!b || b.state !== 'stuck') return;
+    harvest(b);
+    // 胡蜂被裹住前总要蜇一下：4 只虫子的代价
+    if (b.type === 'wasp' && state === 'playing') { this.hit(); if (state === 'playing') flashTip('被蜇了一下。胡蜂值 4 只，下次想清楚再裹', true); }
+  },
+  hit() {
+    this.hurtT = 1.4; this.lives--;
+    Sound.hurt(); shake = 12; flashDanger = 0.8;
+    renderLives();
+    if (this.lives <= 0) gameOver();
+  },
+};
+
+// ------------------------------------------------------------
+//  粒子与飘字
+// ------------------------------------------------------------
+let texts = [];
+function push(x, y, vx, vy, life, r, kind) { if (parts.length < 420) parts.push({ x, y, vx, vy, life, max: life, r, kind }); }
+function spawnDewDrop(x, y) { push(x, y, rand(-50, 50), rand(-110, -30), rand(.5, .9), rand(.8, 2), 'dew'); }
+function spawnSnap(x, y) { for (let i = 0; i < 6; i++) push(x, y, rand(-90, 90), rand(-90, 40), rand(.3, .6), rand(.8, 1.6), 'silk'); }
+function spawnKnot(x, y) { for (let i = 0; i < 5; i++) push(x, y, rand(-30, 30), rand(-30, 30), rand(.3, .5), rand(.8, 1.4), 'knot'); }
+function spawnWrap(x, y, kind) { for (let i = 0; i < 14; i++) { const a = rand(0, TAU), s = rand(20, 70); push(x, y, Math.cos(a) * s, Math.sin(a) * s, rand(.35, .7), rand(1, 2.2), kind); } }
+function floatingText(x, y, s) { texts.push({ x, y, s, life: 1 }); }
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+    if (p.kind !== 'firefly') p.vy += 220 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  for (let i = texts.length - 1; i >= 0; i--) { const t = texts[i]; t.life -= dt; t.y -= 28 * dt; if (t.life <= 0) texts.splice(i, 1); }
+}
+
+function onBugStuck(b) {
+  Sound.stick();
+  shake = Math.max(shake, b.type === 'wasp' ? 6 : 3);
+  const n = b.node;
+  for (const o of World.nodes) {
+    if (o.pin || o === n) continue;
+    const d = Math.hypot(o.x - n.x, o.y - n.y);
+    if (d > 170) continue;
+    const k = (1 - d / 170) * 3.2;
+    o.px += (o.x - n.x) / (d + 1) * k; o.py += (o.y - n.y) / (d + 1) * k;
+    if (o.dew > 0 && Math.random() < 0.55) spawnDewDrop(o.x, o.y);
+  }
+  if (b.type === 'wasp') flashTip('胡蜂！马上就会割丝逃走。裹它要挨一下蜇，想清楚', true);
+  tutEvent('stick');
+}
+function onStrandBreak(s) {
+  const x = (s.a.x + s.b.x) / 2, y = (s.a.y + s.b.y) / 2;
+  spawnSnap(x, y);
+  Sound.snap();
+  shake = Math.max(shake, 4);
+  World.markOrphans();
+}
+function harvest(b) {
+  b.state = 'gone';
+  if (b.node) { b.node.bug = null; b.node.mass = 1; b.node.dew = rand(1.2, 2.4); }
+  food += b.d.food;
+  silk = Math.min(SILK_MAX, silk + b.d.silk);
+  const pts = b.d.score;
+  score += pts;
+  Sound.wrap();
+  spawnWrap(b.x, b.y, b.type === 'firefly' ? 'firefly' : 'silk');
+  floatingText(b.x, b.y - 12, '+' + pts);
+  tutEvent('harvest');
+  if (food >= goal && !goalReached) { goalReached = true; flashTip('喂饱了。天亮前多捕一些'); }
+  renderHud();
+}
+
+// ------------------------------------------------------------
+//  生成虫子
+// ------------------------------------------------------------
+let spawnT = 2.5;
+function edgePoint() {
+  const side = randInt(0, 3), m = 50;
+  if (side === 0) return { x: rand(0, W), y: -m };
+  if (side === 1) return { x: W + m, y: rand(0, H * 0.8) };
+  if (side === 2) return { x: rand(0, W), y: H + m };
+  return { x: -m, y: rand(0, H * 0.8) };
+}
+function spawnBug(type, x, y) {
+  if (x === undefined) { const p = edgePoint(); x = p.x; y = p.y; }
+  const c = { x: W * rand(.3, .7), y: H * rand(.25, .6) };
+  const a = Math.atan2(c.y - y, c.x - x) + rand(-0.4, 0.4);
+  const b = new Bug(type, x, y, a);
+  bugs.push(b); return b;
+}
+function gnats(n, p) {
+  const lead = spawnBug('gnat', p.x, p.y);
+  for (let i = 1; i < n; i++) spawnBug('gnat', p.x + rand(-22, 22), p.y + rand(-22, 22)).leader = lead;
+}
+function spawnWave() {
+  const L = night, roll = Math.random();
+  if (L >= 3 && roll < 0.1 + L * 0.025) spawnBug('wasp');
+  else if (L >= 2 && roll < 0.32) { const n = randInt(1, L > 3 ? 3 : 2), p = edgePoint(); for (let i = 0; i < n; i++) spawnBug('firefly', p.x + rand(-30, 30), p.y + rand(-30, 30)); }
+  else if (roll < 0.58) { const n = randInt(1, 2), p = edgePoint(); for (let i = 0; i < n; i++) spawnBug('moth', p.x + rand(-30, 30), p.y + rand(-30, 30)); }
+  else gnats(randInt(4, 7), edgePoint());
+}
+function spawnAmbient() {
+  const r = Math.random();
+  if (r < 0.4) { const p = edgePoint(); for (let i = 0; i < 2; i++) spawnBug('firefly', p.x + rand(-20, 20), p.y + rand(-20, 20)); }
+  else if (r < 0.7) spawnBug('moth');
+  else gnats(6, edgePoint());
+}
+
+// ------------------------------------------------------------
+//  渲染
+// ------------------------------------------------------------
+function makeGlow(size, color) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gr.addColorStop(0, color(1)); gr.addColorStop(0.22, color(0.55)); gr.addColorStop(0.55, color(0.14)); gr.addColorStop(1, color(0));
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  return c;
+}
+const GLOW_DEW = makeGlow(64, a => `rgba(215,232,255,${a})`);
+const GLOW_FF = makeGlow(64, a => `rgba(214,255,110,${a})`);
+const GLOW_MOON = makeGlow(256, a => `rgba(243,236,214,${a * 0.5})`);
+const MONO = '"SF Mono", Menlo, Consolas, monospace';
+
+// 天色：p = 0 月升 → 1 日出
+function skyAt(p) {
+  const a = smooth(clamp(p / 0.6, 0, 1));
+  const b = smooth(clamp((p - 0.6) / 0.3, 0, 1));
+  const c = smooth(clamp((p - 0.88) / 0.12, 0, 1));
+  let top = mix3([5, 8, 24], [16, 22, 54], a); top = mix3(top, [48, 34, 78], b); top = mix3(top, [92, 64, 96], c);
+  let hor = mix3([22, 14, 52], [44, 28, 84], a); hor = mix3(hor, [110, 56, 86], b); hor = mix3(hor, [236, 150, 104], c);
+  return { top, hor, light: c };
+}
+function moonPos(p) {
+  const u = clamp(p, 0, 1);
+  return { x: W * (0.8 - 0.66 * u), y: H * (0.13 + 0.1 * Math.sin(u * Math.PI) + 0.6 * u * u) };
+}
+const TP = () => state === 'title' || state === 'over' ? 0.12 : timeP;
+
+function drawSky() {
+  const s = skyAt(TP());
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgb(s.top));
+  g.addColorStop(0.72, rgb(s.hor));
+  g.addColorStop(1, rgb(mix3(s.hor, [0, 0, 0], 0.4)));
+  ctx.fillStyle = g; ctx.fillRect(-30, -30, W + 60, H + 60);
+  if (s.light > 0.01) {
+    const g2 = ctx.createRadialGradient(W * 0.5, H * 0.95, 0, W * 0.5, H * 0.95, Math.max(W, H) * 0.75);
+    g2.addColorStop(0, `rgba(255,190,120,${s.light * 0.5})`);
+    g2.addColorStop(1, 'rgba(255,190,120,0)');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawStars(t) {
+  const s = skyAt(TP());
+  const vis = 1 - s.light * 1.6 - smooth(clamp((TP() - 0.7) / 0.3, 0, 1)) * 0.45;
+  if (vis <= 0.02) return;
+  ctx.fillStyle = '#fff';
+  for (const st of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(t * st.sp + st.ph);
+    ctx.globalAlpha = vis * (0.22 + tw * 0.6) * (1 - st.y * 0.7);
+    ctx.fillRect(st.x * W, st.y * H, st.r, st.r);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawMoon() {
+  const p = TP(), m = moonPos(p); moon = m;
+  const fade = 1 - smooth(clamp((p - 0.85) / 0.15, 0, 1)) * 0.8;
+  const R = Math.min(W, H) * 0.075, gs = R * 5;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.7 * fade;
+  ctx.drawImage(GLOW_MOON, m.x - gs / 2, m.y - gs / 2, gs, gs);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = `rgba(243,236,214,${fade})`;
+  ctx.beginPath(); ctx.arc(m.x, m.y, R, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(198,188,164,${fade * 0.45})`;
+  const cr = [[-0.3, -0.2, 0.18], [0.25, 0.3, 0.12], [0.1, -0.45, 0.09], [-0.15, 0.45, 0.1], [0.45, -0.1, 0.07]];
+  for (const [cx, cy, r] of cr) { ctx.beginPath(); ctx.arc(m.x + cx * R, m.y + cy * R, r * R, 0, TAU); ctx.fill(); }
+}
+function drawHills() {
+  const base = mix3(skyAt(TP()).hor, [4, 5, 14], 0.74);
+  ctx.fillStyle = rgb(base);
+  ctx.beginPath(); ctx.moveTo(-10, H + 10);
+  for (let i = 0; i < hills.length; i++) ctx.lineTo(i / (hills.length - 1) * W, hills[i] * H);
+  ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill();
+}
+function drawGrass(t, wind) {
+  const sway = clamp(wind / 110, -1.6, 1.6), baseY = H * 0.99;
+  ctx.strokeStyle = 'rgba(3,4,10,0.96)'; ctx.lineCap = 'round';
+  for (const g of grass) {
+    const x = g.x * W, h = g.h * H;
+    const tipX = x + (sway + Math.sin(t * 1.5 + g.ph) * 0.12) * h;
+    ctx.lineWidth = g.w;
+    ctx.beginPath(); ctx.moveTo(x, baseY); ctx.quadraticCurveTo(x + (tipX - x) * 0.2, baseY - h * 0.6, tipX, baseY - h); ctx.stroke();
+  }
+}
+function drawMotes(t, wind) {
+  const a = clamp((Math.abs(wind) - 22) / 90, 0, 1);
+  if (a < 0.03) return;
+  ctx.fillStyle = `rgba(230,236,250,${a * 0.55})`;
+  const dir = Math.sign(wind) || 1, sp = 0.03 + Math.abs(wind) / 1400;
+  for (const m of motes) {
+    const x = (((m.x + dir * t * sp) % 1) + 1) % 1 * W;
+    const y = (m.y + Math.sin(t * 0.8 + m.ph) * 0.02) * H;
+    ctx.beginPath(); ctx.arc(x, y, m.r, 0, TAU); ctx.fill();
+  }
+}
+function drawWeb(t) {
+  ctx.lineCap = 'round';
+  const dim = state === 'title' ? 0.62 : 1;   // 标题画面里网是远景，压淡不抢字
+  for (const s of World.strands) {
+    if (s.broken || s.a.orphan || s.b.orphan) continue;
+    const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L = Math.hypot(dx, dy) || 1;
+    const mdx = moon.x - (s.a.x + s.b.x) / 2, mdy = moon.y - (s.a.y + s.b.y) / 2, ML = Math.hypot(mdx, mdy) || 1;
+    const lit = Math.abs((-dy / L) * (mdx / ML) + (dx / L) * (mdy / ML));
+    const danger = s.fatigue > 0.3 ? Math.min(1, s.fatigue) : 0;
+    const alpha = clamp((0.14 + lit * 0.42) * (1 - danger * 0.3) + s.fresh * 0.4, 0, 1) * dim;
+    const col = mix3([205, 222, 245], [255, 140, 100], danger);
+    // 底层：柔光；上层：丝芯
+    ctx.strokeStyle = rgb(col, alpha * 0.3);
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+    ctx.strokeStyle = rgb(col, alpha);
+    ctx.lineWidth = 0.7 + lit * 0.5 + s.fresh * 0.4;
+    ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.stroke();
+    if (s.fresh > 0) s.fresh = Math.max(0, s.fresh - 0.018);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const n of World.nodes) {
+    if (!n.dew || n.orphan) continue;
+    const tw = 0.55 + 0.45 * Math.sin(t * 2.3 + n.id * 1.7);
+    const r = n.dew * (0.85 + tw * 0.25), gs = r * 9;
+    ctx.globalAlpha = 0.3 + tw * 0.4;
+    ctx.drawImage(GLOW_DEW, n.x - gs / 2, n.y - gs / 2, gs, gs);
+    ctx.globalAlpha = 0.75 + tw * 0.25;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, TAU); ctx.fill();
+  }
+  if (state === 'playing') {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.5);
+    for (const a of World.anchors) {
+      const gs = 24 + pulse * 8;
+      ctx.globalAlpha = 0.5 + pulse * 0.35;
+      ctx.drawImage(GLOW_DEW, a.x - gs / 2, a.y - gs / 2, gs, gs);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(a.x, a.y, 3.2, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+function drawDrag(t) {
+  if (!drag.on) return;
+  const ex = drag.snap ? drag.snap.x : drag.x, ey = drag.snap ? drag.snap.y : drag.y, ok = drag.ok;
+  ctx.setLineDash(ok ? [] : [4, 5]);
+  ctx.strokeStyle = ok ? 'rgba(220,236,255,0.85)' : 'rgba(255,140,110,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(drag.from.x, drag.from.y);
+  ctx.quadraticCurveTo((drag.from.x + ex) / 2, (drag.from.y + ey) / 2 + drag.len * 0.1, ex, ey); ctx.stroke();
+  ctx.setLineDash([]);
+  if (drag.snap) { ctx.strokeStyle = 'rgba(220,236,255,0.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(drag.snap.x, drag.snap.y, 9 + Math.sin(t * 8) * 2, 0, TAU); ctx.stroke(); }
+  else { ctx.fillStyle = ok ? '#fff' : '#ff8a6a'; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(220,236,255,0.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(drag.from.x, drag.from.y, 7, 0, TAU); ctx.stroke();
+}
+function drawGnat(b, t) {
+  const w = Math.sin(t * 60 + b.ph) * 0.5;
+  ctx.fillStyle = 'rgba(220,230,245,0.35)';
+  ctx.beginPath(); ctx.ellipse(-2.5, -1, 3, 1.2, -0.5 + w, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(2.5, -1, 3, 1.2, 0.5 - w, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#14121c';
+  ctx.beginPath(); ctx.ellipse(0, 0, 1.4, 2.6, 0, 0, TAU); ctx.fill();
+}
+function drawMoth(b, t) {
+  const stuck = b.state === 'stuck';
+  const w = stuck ? 0.5 + 0.5 * Math.sin(t * 30) : 0.55 + 0.45 * Math.sin(t * 22 + b.ph);
+  ctx.save(); ctx.scale(w, 1);
+  ctx.fillStyle = 'rgba(196,184,160,0.75)';
+  ctx.beginPath(); ctx.ellipse(-5, 3, 6, 4, 0.6, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5, 3, 6, 4, -0.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(232,222,200,0.9)';
+  ctx.beginPath(); ctx.ellipse(-5.5, -2, 6.5, 3.8, -0.45, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5.5, -2, 6.5, 3.8, 0.45, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(120,110,90,0.5)';
+  ctx.beginPath(); ctx.arc(-6, -2.5, 1.6, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -2.5, 1.6, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#b8a890';
+  ctx.beginPath(); ctx.ellipse(0, 1, 2, 7, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#b8a890'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(-1, -6); ctx.quadraticCurveTo(-4, -10, -6, -11); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1, -6); ctx.quadraticCurveTo(4, -10, 6, -11); ctx.stroke();
+}
+function drawWasp(b, t) {
+  const stuck = b.state === 'stuck';
+  const w = stuck ? 0.4 + 0.6 * Math.sin(t * 40) : 0.6 + 0.4 * Math.sin(t * 34 + b.ph);
+  ctx.save(); ctx.scale(w, 1);
+  ctx.fillStyle = 'rgba(230,240,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(-5, -1, 7, 2.4, -0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5, -1, 7, 2.4, 0.5, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#e2b33a';
+  ctx.beginPath(); ctx.ellipse(0, 4, 3.6, 6.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1a1610';
+  ctx.fillRect(-3.6, 2, 7.2, 1.8); ctx.fillRect(-3.2, 5.5, 6.4, 1.8);
+  ctx.beginPath(); ctx.ellipse(0, -3, 3.2, 3.4, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -8, 2.8, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#f3ecd6';
+  ctx.beginPath(); ctx.arc(-1.2, -8.5, 0.9, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(1.2, -8.5, 0.9, 0, TAU); ctx.fill();
+}
+function drawFirefly(b, t) {
+  const stuck = b.state === 'stuck';
+  const glow = Math.pow(Math.max(0, Math.sin(((t * 0.6 + b.ph) % 1) * Math.PI)), 3);
+  const g = stuck ? glow * 0.6 : glow;
+  ctx.save(); ctx.translate(b.x, b.y);
+  ctx.globalCompositeOperation = 'lighter';
+  const gs = (18 + g * 26) * b.size;
+  ctx.globalAlpha = 0.25 + g * 0.75;
+  ctx.drawImage(GLOW_FF, -gs / 2, -gs / 2, gs, gs);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.rotate(b.a + Math.PI / 2); ctx.scale(b.size, b.size);
+  ctx.fillStyle = '#2a2412';
+  ctx.beginPath(); ctx.ellipse(0, -1, 1.6, 3.2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(230,255,140,${0.4 + g * 0.6})`;
+  ctx.beginPath(); ctx.ellipse(0, 1.8, 1.5, 2.2, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawBugs(t) {
+  for (const b of bugs) {
+    if (b.state === 'gone') continue;
+    if (b.type === 'firefly') drawFirefly(b, t);
+    else {
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a + Math.PI / 2); ctx.scale(b.size, b.size);
+      if (b.type === 'gnat') drawGnat(b, t); else if (b.type === 'moth') drawMoth(b, t); else drawWasp(b, t);
+      ctx.restore();
+    }
+    if (b.state === 'stuck') {
+      const r = b.d.r * b.size + 10 + Math.sin(t * 5) * 2;
+      ctx.strokeStyle = b.type === 'wasp' ? 'rgba(255,160,110,0.65)' : 'rgba(220,236,255,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.stroke();
+    }
+  }
+}
+function drawSpider(t) {
+  const s = spider, moving = s.path.length > 0;
+  // 位置微光：深色蜘蛛趴在深色树枝上也找得到
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = state === 'playing' ? 0.32 : 0.18;
+  ctx.drawImage(GLOW_DEW, s.x - 20, s.y - 20, 40, 40);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.translate(s.x, s.y);
+  if (s.hurtT > 0 && Math.floor(s.hurtT * 14) % 2) ctx.globalAlpha = 0.35;
+  ctx.rotate(s.ang + Math.PI / 2);
+  ctx.lineCap = 'round';
+  const base = [-0.95, -0.4, 0.4, 0.95];
+  const legs = () => {
+    for (let i = 0; i < 8; i++) {
+      const side = i < 4 ? -1 : 1, k = i % 4;
+      const sw = moving ? Math.sin(s.legPhase + (k + (side > 0 ? 2 : 0)) * 1.57) * 0.22 : Math.sin(t * 2 + i) * 0.05;
+      const a = base[k] * side + sw;
+      const l1 = 6 + k * 0.5, l2 = 7 + (3 - k) * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(side * 1.5, (k - 1.5) * 1.8);
+      ctx.lineTo(Math.sin(a) * l1, Math.cos(a) * l1 - 2.5);
+      ctx.lineTo(Math.sin(a) * (l1 + l2), Math.cos(a) * (l1 + l2) + 3);
+      ctx.stroke();
+    }
+  };
+  ctx.strokeStyle = 'rgba(205,220,245,0.5)'; ctx.lineWidth = 2.6; legs();
+  ctx.strokeStyle = '#0b0a12'; ctx.lineWidth = 1.4; legs();
+  ctx.fillStyle = 'rgba(205,220,245,0.5)';
+  ctx.beginPath(); ctx.ellipse(0, 4, 5.4, 6.8, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -3.5, 4.2, 3.8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#0b0a12';
+  ctx.beginPath(); ctx.ellipse(0, 4, 4.6, 6, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -3.5, 3.4, 3, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(190,205,235,0.28)';
+  ctx.beginPath(); ctx.ellipse(1.3, 3, 2, 3.4, 0.2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(190,205,235,0.35)'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 8); ctx.stroke();
+  ctx.restore();
+  if (s.wrapping > 0 && s.target) {
+    const b = s.target, total = b.type === 'wasp' ? 0.7 : 0.5, k = 1 - s.wrapping / total;
+    const r = b.d.r * b.size + 3;
+    ctx.strokeStyle = 'rgba(235,242,255,0.85)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const kk = clamp(k * 3 - i, 0, 1);
+      if (kk <= 0) continue;
+      ctx.globalAlpha = 0.3 + kk * 0.6;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, r * (0.6 + i * 0.25), r * (1 - i * 0.2), i * 0.9 + 0.5, 0, TAU * kk); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function drawParts() {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of parts) {
+    const k = p.life / p.max;
+    ctx.globalAlpha = k;
+    if (p.kind === 'firefly') ctx.drawImage(GLOW_FF, p.x - p.r * 6, p.y - p.r * 6, p.r * 12, p.r * 12);
+    ctx.fillStyle = p.kind === 'firefly' ? 'rgba(230,255,140,1)' : 'rgba(238,244,255,1)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + k * 0.5), 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.font = '600 13px ' + MONO; ctx.textAlign = 'center';
+  for (const t of texts) { ctx.globalAlpha = Math.min(1, t.life * 2); ctx.fillStyle = '#f3ecd6'; ctx.fillText(t.s, t.x, t.y); }
+  ctx.globalAlpha = 1;
+}
+function drawLeaf(x, y, len, ang, side) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.beginPath(); ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.5, -len * 0.35 * side, len, 0);
+  ctx.quadraticCurveTo(len * 0.5, len * 0.35 * side, 0, 0);
+  ctx.fill(); ctx.restore();
+}
+function drawBranches(t, wind) {
+  const sway = clamp(wind / 220, -0.6, 0.6), unit = Math.min(W, H);
+  ctx.lineCap = 'round'; ctx.fillStyle = '#07080f'; ctx.strokeStyle = '#07080f';
+  for (const b of branches) {
+    const tx = b.tip.x * W, ty = b.tip.y * H;
+    ctx.lineWidth = b.w;
+    ctx.beginPath(); ctx.moveTo(b.x0 * W, b.y0 * H); ctx.quadraticCurveTo(b.cx * W, b.cy * H, tx, ty); ctx.stroke();
+    const tangent = Math.atan2(ty - b.cy * H, tx - b.cx * W);
+    for (const lf of b.leaves) {
+      const p = bez(b, lf.t);
+      drawLeaf(p.x, p.y, lf.len * unit, tangent + lf.side * lf.ang + sway * 0.6 + Math.sin(t * 1.2 + lf.ph) * 0.08, lf.side);
+    }
+  }
+}
+function drawDanger() {
+  if (flashDanger <= 0) return;
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.5, W / 2, H / 2, Math.max(W, H) * 0.72);
+  g.addColorStop(0, 'rgba(255,90,60,0)'); g.addColorStop(1, `rgba(255,90,60,${(flashDanger / 0.8) * 0.5})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+let windNow = 0;
+function render() {
+  const t = T;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (shake > 0.3) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+  drawSky(); drawStars(t); drawMoon(); drawHills(); drawGrass(t, windNow); drawMotes(t, windNow);
+  drawWeb(t); drawBugs(t); drawSpider(t); drawParts(); drawBranches(t, windNow); drawDrag(t); drawDanger();
+}
+
+// ------------------------------------------------------------
+//  HUD、提示、教程
+// ------------------------------------------------------------
+const el = {
+  hud: $('#hud'), food: $('#food'), goal: $('#goal'), silk: $('#silk'), score: $('#score'), lives: $('#lives'), tip: $('#tip'),
+  title: $('#title'), dawn: $('#dawn'), over: $('#over'), pause: $('#pause'),
+  best: $('#best'), dawnTitle: $('#dawnTitle'), dawnSub: $('#dawnSub'), rFood: $('#rFood'), rScore: $('#rScore'), dawnNote: $('#dawnNote'),
+  oNights: $('#oNights'), oScore: $('#oScore'), oBest: $('#oBest'), statSilk: $('#statSilk'), btnNext: $('#btnNext'),
+};
+const SPIDER_ICON = '<ellipse cx="12" cy="14" rx="3.5" ry="4.5"/><ellipse cx="12" cy="8.5" rx="2.4" ry="2.2"/>';
+function renderLives() {
+  let h = '';
+  for (let i = 0; i < 3; i++) h += `<svg viewBox="0 0 24 24" fill="currentColor"${i >= spider.lives ? ' class="lost"' : ''}>${SPIDER_ICON}</svg>`;
+  el.lives.innerHTML = h;
+}
+function renderHud() {
+  el.food.textContent = food; el.goal.textContent = goal;
+  el.silk.textContent = silk; el.score.textContent = score;
+  el.statSilk.classList.toggle('low', silk <= 2);
+}
+let tipTimer = 0, tutText = '';
+function showTip(text, warn = false) {
+  clearTimeout(tipTimer);
+  el.tip.textContent = text; el.tip.hidden = false;
+  el.tip.classList.toggle('warn', warn);
+  requestAnimationFrame(() => el.tip.classList.add('show'));
+}
+function hideTip() { clearTimeout(tipTimer); tutText = ''; el.tip.classList.remove('show'); }
+// 切到结算/结束画面时立刻收掉，不留淡出残影
+function hideTipNow() { hideTip(); el.tip.hidden = true; }
+function flashTip(text, warn = false) { showTip(text, warn); tipTimer = setTimeout(() => { if (tutText && state === 'playing') showTip(tutText); else el.tip.classList.remove('show'); }, 2600); }
+
+let tutStep = 0, tutDone = true, tutT = 0, goalReached = false;
+const TUT = [
+  { text: '按住树枝上的亮点，拖出一根丝，拉到另一根树枝上', done: () => World.liveStrands() >= 1 },
+  { text: '丝与丝交叉的地方会自动打结。再织几根，围出一张网', done: () => World.liveStrands() >= 5 },
+  { text: '网够了。等虫子撞上来，越密越容易粘住', done: () => food > 0 || bugs.some(b => b.state === 'stuck') },
+  { text: '有虫子粘住了。点击它，蜘蛛会沿丝爬过去', done: () => food > 0 },
+  { text: '裹好了。太阳升起前捕够虫子；丝用完了就收获补回', done: () => T - tutT > 8 },
+];
+function tutStart() {
+  tutDone = night !== 1; tutStep = 0; tutT = T;
+  if (tutDone) { tutText = ''; hideTip(); return; }
+  tutShow();
+}
+function tutShow() {
+  if (tutStep >= TUT.length) { tutDone = true; hideTip(); return; }
+  tutText = TUT[tutStep].text; showTip(tutText);
+}
+function tutTick() {
+  if (tutDone || state !== 'playing' || tutStep >= TUT.length) return;
+  if (TUT[tutStep].done()) { tutStep++; tutT = T; tutShow(); }
+}
+function tutEvent() { tutTick(); }
+
+// ------------------------------------------------------------
+//  游戏流程
+// ------------------------------------------------------------
+let scoreBase = 0;
+function saveBest() { if (score > best) { best = score; try { localStorage.setItem('moonweave.best', String(best)); } catch (e) {} } }
+function startGame() {
+  Sound.init();
+  night = 1; score = 0; scoreBase = 0; spider.lives = 3;
+  startNight();
+}
+function startNight() {
+  nightLen = Math.min(125, 80 + (night - 1) * 12);
+  goal = 2 + night * 3;
+  silk = SILK_START; food = 0; timeP = 0; goalReached = false;
+  bugs = []; parts = []; texts = []; spawnT = 3.2; shake = 0; flashDanger = 0;
+  scoreBase = score;
+  const pts = layout(); World.reset(pts);
+  // 开局送一根丝：顶上两根树枝之间，蜘蛛守在正中
+  const chain = spinStrand(World.anchors[0], World.anchors[1]);
+  const mid = chain[Math.floor(chain.length / 2)]; mid.dew = 0;
+  spider.reset(mid); spider.lives = 3;
+  state = 'playing';
+  el.hud.hidden = false; el.dawn.hidden = true; el.over.hidden = true; el.title.hidden = true; el.pause.hidden = true;
+  renderLives(); renderHud(); tutStart();
+}
+function onDawn() {
+  state = 'dawn';
+  const ok = food >= goal, bonus = ok ? (food - goal) * 15 + Math.round(night * 50) : 0;
+  if (ok) { score += bonus; night++; }
+  saveBest();   // 历史最高不分成败
+  // 没喂饱也留着这一夜的分数，只是进不了下一夜
+  el.dawnTitle.textContent = `第 ${night - (ok ? 1 : 0)} 夜 · 日出`;
+  el.dawnSub.textContent = ok ? '天亮了，你活了下来' : '天亮了，你饿着肚子';
+  el.rFood.textContent = `${food} / ${goal}`;
+  el.rScore.textContent = score;
+  el.dawnNote.textContent = ok
+    ? (bonus > 0 ? `多捕的虫子和撑过的夜换来 ${bonus} 分。旧网要重织，风会更大。` : '刚好够吃。下一夜风更大，虫子更刁。')
+    : `差 ${goal - food} 只。飞蛾总是朝月亮飞，把网织在月亮和树枝之间。`;
+  el.btnNext.textContent = ok ? '下一夜' : '再试这一夜';
+  $('#btnRetry').hidden = !ok;
+  el.dawn.hidden = false; el.hud.hidden = true; hideTipNow();
+  Sound.dawn();
+}
+function gameOver() {
+  state = 'over';
+  saveBest();
+  el.oNights.textContent = `${Math.max(0, night - 1)} 夜`;
+  el.oScore.textContent = score;
+  el.oBest.textContent = `最高纪录 ${best}`;
+  el.over.hidden = false; el.hud.hidden = true; hideTipNow();
+  Sound.over();
+}
+function startDemo() {
+  state = 'title';
+  bugs = []; parts = []; texts = []; spawnT = 1; timeP = 0.12; shake = 0; flashDanger = 0;
+  const pts = layout(); World.reset(pts);
+  spider.reset(demoWeb());
+  el.hud.hidden = true; el.dawn.hidden = true; el.over.hidden = true; el.pause.hidden = true; el.title.hidden = false;
+  el.best.textContent = `最高纪录 ${best}`;
+}
+function pauseGame() { if (state !== 'playing') return; state = 'paused'; el.pause.hidden = false; }
+function resumeGame() { if (state !== 'paused') return; state = 'playing'; el.pause.hidden = true; last = performance.now(); }
+
+// ------------------------------------------------------------
+//  输入
+// ------------------------------------------------------------
+function toLocal(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function pickBug(x, y) {
+  let best = null, bd = Infinity;
+  const pad = isTouch ? 30 : 22;   // 挣扎的虫会带着节点移动，命中圈要放宽
+  for (const b of bugs) {
+    if (b.state !== 'stuck' || b === spider.target) continue;
+    const d = dist2(x, y, b.x, b.y), r = b.d.r * b.size + pad;
+    if (d < r * r && d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (state !== 'playing' || drag.on) return;   // 多点触控：一次只认一根手指
+  Sound.init();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  const p = toLocal(e); pointer.x = p.x; pointer.y = p.y;
+  const b = pickBug(p.x, p.y);
+  if (b) { spider.goTo(b); return; }
+  if (silk <= 0) { flashTip('丝用完了。收获一只虫子就能补回', true); Sound.deny(); return; }
+  const n = World.nearestNode(p.x, p.y, SNAP);
+  if (n) { drag.on = true; drag.id = e.pointerId; drag.from = n; drag.x = p.x; drag.y = p.y; drag.snap = null; drag.ok = false; drag.len = 0; }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag.on || e.pointerId !== drag.id) return;
+  const p = toLocal(e); pointer.x = p.x; pointer.y = p.y;
+  drag.x = p.x; drag.y = p.y;
+  drag.snap = World.nearestNode(p.x, p.y, SNAP);
+  if (drag.snap === drag.from) drag.snap = null;
+  const ex = drag.snap ? drag.snap.x : p.x, ey = drag.snap ? drag.snap.y : p.y;
+  drag.len = Math.hypot(ex - drag.from.x, ey - drag.from.y);
+  drag.ok = drag.len >= 8 && drag.len <= MAXLEN;
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (!drag.on || e.pointerId !== drag.id) return;
+  drag.on = false; drag.id = -1;
+  const from = drag.from, snap = drag.snap, ok = drag.ok, len = drag.len;
+  drag.from = null; drag.snap = null;
+  if (!ok || !from) { if (len > MAXLEN) { flashTip('这根丝太长了。先织到网上的一点，再从那里接着拉', true); Sound.deny(); } return; }
+  const p = toLocal(e);
+  if (weave(from, p.x, p.y, snap)) { silk--; Sound.silk(len); renderHud(); tutEvent(); }
+});
+canvas.addEventListener('pointercancel', (e) => { if (e.pointerId !== drag.id) return; drag.on = false; drag.id = -1; drag.from = null; drag.snap = null; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.key === ' ' || e.key === 'Enter') {
+    if (state === 'title' || state === 'over') { e.preventDefault(); startGame(); }
+    else if (state === 'dawn') { e.preventDefault(); startNight(); }
+  } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    if (state === 'playing') pauseGame(); else if (state === 'paused') resumeGame();
+  } else if (e.key === 'm' || e.key === 'M') {
+    Sound.setMuted(!Sound.muted);
+  }
+});
+// 切到后台：暂停游戏、挂起音频；回来不自动继续，由玩家点“继续”
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pauseGame(); Sound.suspend(); }
+  else Sound.resume();
+});
+$('#btnStart').addEventListener('click', startGame);
+$('#btnAgain').addEventListener('click', startGame);
+el.btnNext.addEventListener('click', startNight);
+$('#btnRetry').addEventListener('click', () => { score = scoreBase; startNight(); });
+$('#btnPause').addEventListener('click', pauseGame);
+$('#btnResume').addEventListener('click', resumeGame);
+
+// ------------------------------------------------------------
+//  更新与主循环
+// ------------------------------------------------------------
+let gustTimer = 4, gustLife = -1, gustLen = 1, gustStr = 0;
+function update(dt) {
+  T += dt;
+  if (state === 'playing') {
+    timeP += dt / nightLen;
+    if (timeP >= 1) { timeP = 1; onDawn(); return; }
+  }
+  gustTimer -= dt;
+  if (gustTimer <= 0) { gustTimer = rand(5, 11); gustLife = 0; gustLen = rand(1.2, 2.4); gustStr = rand(140, 260) * (0.7 + night * 0.12); }
+  let gust = 0;
+  if (gustLife >= 0) { gustLife += dt; const u = gustLife / gustLen; if (u >= 1) gustLife = -1; else gust = Math.sin(u * Math.PI) * gustStr; }
+  const base = (state === 'title' ? 42 : 16 + night * 9) * (0.55 + Math.sin(T * 0.45) * 0.45 + Math.sin(T * 1.3) * 0.2);
+  windNow = base + gust;
+
+  spawnT -= dt;
+  if (state === 'playing' && spawnT <= 0 && bugs.length < 26) { spawnWave(); spawnT = rand(1.6, 3.2) * Math.max(0.5, 1 - night * 0.06); }
+  else if (state === 'title' && spawnT <= 0 && bugs.length < 9) { spawnAmbient(); spawnT = rand(1.4, 2.8); }
+
+  World.step(dt, windNow, T);
+  for (const b of bugs) b.update(dt, T);
+  bugs = bugs.filter(b => b.state !== 'gone' && !(b.state === 'fly' && b.offT > 3) && b.age < 60);
+  if (state === 'playing') spider.update(dt);
+  else if (spider.node) { spider.x += (spider.node.x - spider.x) * Math.min(1, dt * 14); spider.y += (spider.node.y - spider.y) * Math.min(1, dt * 14); }
+  updateParts(dt);
+  tutTick();
+  if (shake > 0) shake = Math.max(0, shake - dt * 30);
+  if (flashDanger > 0) flashDanger -= dt;
+  if (Sound.ctx) Sound.setWind(Math.abs(windNow) / 260);
+}
+
+function rescale(sx, sy) {
+  for (const n of World.nodes) { n.x *= sx; n.y *= sy; n.px *= sx; n.py *= sy; }
+  const k = (sx + sy) / 2;
+  for (const s of World.strands) s.rest *= k;
+  for (const b of bugs) { b.x *= sx; b.y *= sy; }
+  spider.x *= sx; spider.y *= sy;
+}
+function resize() {
+  const nw = window.innerWidth, nh = window.innerHeight;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(nw * DPR); canvas.height = Math.round(nh * DPR);
+  if (W && H && (nw !== W || nh !== H)) rescale(nw / W, nh / H);
+  W = nw; H = nh; MAXLEN = Math.max(W, H) * 0.86;   // 要能连上最远的两根树枝
+}
+window.addEventListener('resize', resize);
+
+let last = performance.now(), acc = 0;
+const DT = 1 / 60;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.1;
+  if (state !== 'paused') {
+    acc += dt; let n = 0;
+    while (acc >= DT && n < 4) { update(DT); acc -= DT; n++; }
+    if (n >= 4) acc = 0;
+  }
+  render();
+}
+
+// ------------------------------------------------------------
+//  启动
+// ------------------------------------------------------------
+// 调试句柄（只读；自动化测试据此读取状态，生产逻辑不依赖）
+window.__moonweave = Object.freeze({
+  World, spider, drag,
+  get bugs() { return bugs; }, get state() { return state; }, get food() { return food; }, get silk() { return silk; },
+  get score() { return score; }, get goal() { return goal; }, get night() { return night; }, get timeP() { return timeP; },
+  get MAXLEN() { return MAXLEN; }, get SNAP() { return SNAP; },
+});
+
+resize();
+startDemo();
+renderLives();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
