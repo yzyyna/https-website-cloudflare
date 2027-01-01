@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#146ca1">
+<title>云海逐鲸 · SKYWAKE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d6898'/%3E%3Cpath d='M3 25L32 15L61 25L37 32L32 51L27 32Z' fill='%23fff5d9'/%3E%3Cpath d='M4 25L28 22L32 28L36 22L60 25L36 32L32 45L28 32Z' fill='%23ec4834'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="sky.css?v=3">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path d="M16 9L22 15M22 9L16 15"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7Q7 3 2 5V19Q7 17 12 21Q17 17 22 19V5Q17 3 12 7V21"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M2 6L9 3L15 6L22 3V18L15 21L9 18L2 21ZM9 3V18M15 6V21"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 28 26"><path d="M1 10L27 1L18 25L12 15L23 5L9 13Z" fill="currentColor" stroke="none"/><path d="M10 16L10 23L14 20Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14V17"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1Q14 10 23 12Q14 14 12 23Q10 14 1 12Q10 10 12 1Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-song" viewBox="0 0 40 32"><path d="M20 30C20 12 6 23 2 3C10 9 16 3 20 14C25 3 30 9 38 3C35 21 24 13 20 30Z" stroke="none" fill="currentColor"/><path d="M6 22Q10 23 12 27M28 27Q30 23 34 22"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2.6"/><path d="M12 5L14 10L19 12L14 14L12 19L10 14L5 12L10 10Z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<main>
+  <canvas id="world" aria-label="穿过金色风环，跟随云鲸飞向海天交界处。可用方向键、鼠标或触屏操纵。"></canvas>
+  <section id="home" aria-label="主菜单" data-od-id="takeoff">
+    <h1 aria-label="云海逐鲸 SKYWAKE">
+      <svg id="logo" viewBox="-10 0 548 168" aria-hidden="true">
+        <g fill="currentColor" transform="translate(24 24) skewX(-12) rotate(-4 250 70)">
+          <!-- 逐字绘制的题签 -->
+          <path d="M18 13Q47 12 92 7L105 16L97 19L102 20Q53 22 26 24ZM-2 48Q36 43 105 39L118 48L111 50L115 52Q73 50 51 54L57 57Q41 77 23 92L80 84L66 64Q100 75 107 98L103 110L94 109L85 93L18 108L10 113L1 94L11 91Q23 79 35 55L7 59Z"/>
+          <path d="M129 4Q150 8 150 20L145 27L137 24ZM118 32Q136 36 138 44L134 52L127 49ZM117 86L125 85L152 47L135 97L137 110L127 114ZM169 0L187 5L180 15L226 10L238 19L230 22L173 26Q161 39 146 42Q162 23 169 0M153 39L218 31L228 37L225 60L237 59L244 68L224 71L221 89L231 88L237 96L220 99Q217 117 207 119L187 104L203 106L205 100L158 104L155 109L143 103L150 75L139 76L136 66L152 65ZM167 47L164 64L210 61L212 43ZM162 74L158 94L206 90L209 71Z" fill-rule="evenodd"/>
+          <path d="M176 47Q194 48 194 57L191 63ZM173 76Q192 75 192 86L189 91Z"/>
+          <path d="M253 9Q278 11 277 24L270 31L263 26ZM245 49L266 43L279 49L269 84Q291 98 319 96L386 91Q371 100 367 111Q298 113 268 96L252 115L241 100L255 88L261 58L251 60ZM276 13L349 5L361 14L315 20L321 23L310 32L318 41L339 21L353 30L330 42L363 74L349 77L325 51Q336 88 315 95L297 81L312 82Q317 78 315 65Q300 80 273 83Q300 66 311 52L309 48Q292 63 274 63L303 41L301 38Q287 46 274 45L302 21L283 23Z"/>
+          <path d="M396 2L413 7L408 16L421 14L427 21L412 38L420 42L416 85L369 91L373 48L363 52Q386 28 396 2M399 26L388 40L399 39L407 25ZM384 50L383 61L389 60L390 49ZM402 48L401 59L408 58L409 47ZM382 70L381 80L388 79L389 69ZM401 68L400 78L406 77L407 67ZM365 99L421 89L418 97L370 113ZM440 0L458 4L463 18L486 16L499 25L424 32L419 23L446 20ZM426 39L478 32L486 39L481 66L460 68L457 103L447 116L429 98L442 100L445 70L423 72ZM438 48L437 61L469 57L471 44ZM425 77L438 81Q429 94 409 103ZM465 77Q493 81 495 99L489 105Z" fill-rule="evenodd"/>
+        </g>
+        <path fill="#ffdf83" d="M167 2Q167 17 181 20Q165 21 158 36Q160 22 146 19Q160 17 167 2M520 3Q518 22 537 25Q517 27 507 46Q510 26 492 23Q511 22 520 3"/>
+        <path fill="currentColor" d="M11 156Q136 131 255 144Q128 143 11 162M34 151L0 156L59 141Z"/>
+      </svg>
+      <span class="roman"><i></i>SKYWAKE<i></i></span>
+    </h1>
+    <nav>
+      <button id="launch" class="gold"><svg><use href="#i-plane"/></svg><span>开始飞行</span><svg class="chevrons" viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19"/></svg></button>
+      <div class="links"><button id="map"><svg><use href="#i-map"/></svg>航线图</button><button id="guide"><svg><use href="#i-book"/></svg>飞行手册</button></div>
+    </nav>
+  </section>
+  <div id="tools">
+    <button class="circle" id="audio" aria-label="关闭声音" title="关闭声音"><svg><use href="#i-sound"/></svg></button>
+    <button class="circle" id="full" aria-label="全屏" title="全屏"><svg><use href="#i-full"/></svg></button>
+    <button class="circle" id="pause" aria-label="暂停" title="暂停 (P)" hidden><svg><use href="#i-pause"/></svg></button>
+  </div>
+  <section id="hud" aria-label="飞行仪表" hidden>
+    <div class="strip"><b id="name"></b><span id="hearts"></span><span class="tally"><svg><use href="#i-ring"/></svg><b id="rings"></b></span><span id="points"></span><div class="track"><div id="progress"></div></div></div>
+    <div id="tip" role="status"></div>
+    <button id="song" aria-label="释放鲸歌" disabled><svg><use href="#i-song"/></svg><span>鲸歌</span></button>
+  </section>
+  <dialog aria-labelledby="heading" id="panel">
+    <button id="close" class="circle" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+    <div id="paper">
+      <div class="roman"><i></i><span id="sub"></span><i></i></div>
+      <h2 id="heading"></h2>
+      <div id="body"></div>
+      <div id="options"></div>
+    </div>
+  </dialog>
+  <p id="error" role="alert" hidden>画布暂时不可用，请使用支持 Canvas 2D 的新版浏览器打开游戏。</p>
+  <noscript>请在浏览器中启用 JavaScript 后开始飞行。</noscript>
+</main>
+<script src="flight.js?v=3"></script>
+<script src="art.js?v=3"></script>
+<script src="game.js?v=3"></script>
+</body>
+</html>
