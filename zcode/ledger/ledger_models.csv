@@ -439,3 +439,6 @@ date,model_id,requests,total_tokens
 2026-12-31,codex/gpt-6.2-sol,13,715122
 2026-12-31,trae-cn/glm-5.3-max,6,103046
 2027-01-01,GLM,117,17008968
+2027-01-02,codex/gpt-6.3-astra,105,13703959
+2027-01-02,GLM,53,11749757
+2027-01-02,trae-cn/glm-5.3-max,6,1283179
